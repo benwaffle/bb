@@ -229,10 +229,11 @@ async function directAccess(
         https,
       );
     }
+    if (deps.access.isLocalToken(token)) {
+      return { kind: "owner", via: "local" };
+    }
     if (token.startsWith(LOCAL_ACCESS_TOKEN_PREFIX)) {
-      return deps.access.isLocalToken(token)
-        ? { kind: "owner", via: "local" }
-        : rejected(null);
+      return rejected(null);
     }
     if (token.startsWith(DEVICE_ACCESS_TOKEN_PREFIX)) {
       return rejected("invalid_dpop_proof");

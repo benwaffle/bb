@@ -102,6 +102,16 @@ experiment off, or on again, also turns Require sign-in off, including when
 leaving early adopter changes it, so the experiment alone never starts
 enforcing sign-in.
 
+This fork always requires sign-in, whatever the experiment and the Require
+sign-in switch say: every `/api/v1` request and realtime socket needs a
+credential, the switch reports on, and turning it off changes nothing. The
+server machine's credential also lives in `<data dir>/api-token`, which holds
+the same secret as `local-access-token` and is sent without the `bbl_` prefix
+(`Authorization: Bearer <contents of api-token>`). When only one of the two
+files exists, the server writes the other from it at startup; when both exist
+with different secrets, both work. A server bound to loopback also refuses
+any `Host` header other than a loopback name or the `BB_APP_URL` hostname.
+
 Turn it on before you open bb to a network. While it is on, every request needs
 a credential, including requests from the server machine itself. bb never
 trusts a request for its address: Tailscale Serve, nginx, socat or an SSH

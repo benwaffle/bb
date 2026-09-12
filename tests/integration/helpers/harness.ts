@@ -226,6 +226,7 @@ async function startIntegrationServer(
   const sharedPorts = new HostSharedPortCoordinator({ db, hub });
   const watchInterests = new WatchInterestCoordinator({ db, hub });
   const config: ServerRuntimeConfig = {
+    alwaysRequireSignIn: false,
     appVersion: INTEGRATION_APP_VERSION,
     builtinSkillsRootPath,
     customModels: [],
@@ -239,6 +240,7 @@ async function startIntegrationServer(
     sharedSkillRoots: { user: [], project: [] },
     isDevelopment: false,
     performanceDiagnosticsAvailable: false,
+    restrictHostHeaderToLoopback: false,
   };
   const terminalSessions = new TerminalSessionLifecycle({
     attachTimeoutMs: 50,
