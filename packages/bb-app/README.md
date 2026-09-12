@@ -60,6 +60,11 @@ npx bb-app@latest
 
 Then open: `http://localhost:38886`
 
+This fork always requires sign-in. Open the `signin` link that `bb-app` prints
+once it is ready; it signs the browser in with a one-time code. The `bb` CLI on
+the same machine uses `~/.bb/local-access-token`, and scripts can send the
+secret in `~/.bb/api-token` as a bearer token.
+
 To opt into the automated nightly channel:
 
 ```bash
