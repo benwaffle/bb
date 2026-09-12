@@ -1051,7 +1051,7 @@ describe("plugin update service and routes", () => {
     app = new Hono();
     registerPluginRoutes(
       app,
-      { config: { serverPort: 3334 }, db },
+      { config: { serverPort: 3334, apiToken: null }, db },
       service,
       createPluginInstallJobs({ notifyChanged: () => {} }),
       updateJobs,
