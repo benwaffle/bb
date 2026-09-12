@@ -1,5 +1,5 @@
 import { createDesktopAppUpdateService } from "./services/system/desktop-app-update.js";
-import { isSignInRequired } from "./services/access/require-sign-in.js";
+import { isSignInEnforced } from "./services/access/require-sign-in.js";
 import {
   AUTO_UPDATE_CHECK_MS,
   createScheduledAppUpdateService,
@@ -95,8 +95,8 @@ import { reconcileServerMoveRunAtBoot } from "./services/server-move/reconcile.j
 import {
   createAccessService,
   readOrCreateAccessSigningKey,
-  readOrCreateLocalAccessToken,
 } from "./services/access/access-service.js";
+import { readOrCreateLocalAccessTokens } from "./services/access/legacy-api-token.js";
 import {
   retireServerProcess as retireProcessWithDeadline,
   SERVER_RETIRE_FORCE_EXIT_MS,
@@ -212,6 +212,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const staticDir =
     isProduction && existsSync(appDistDir) ? appDistDir : undefined;
   const runtimeConfig: ServerRuntimeConfig = {
+    alwaysRequireSignIn: true,
     appVersion: serverConfig.BB_APP_VERSION,
     builtinSkillsRootPath: resolveBuiltinSkillsRootPath(),
     marketplaceUrl: serverConfig.BB_MARKETPLACE_URL,
@@ -222,6 +223,9 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
     inheritedSkillsRootPaths: serverConfig.BB_INHERITED_SKILLS_ROOTS,
     isDevelopment: !isProduction,
     performanceDiagnosticsAvailable: serverConfig.BB_PERF_DIAGNOSTICS,
+    restrictHostHeaderToLoopback: isLoopbackHostname(
+      serverConfig.BB_SERVER_BIND_HOST,
+    ),
     serverPort: serverConfig.BB_SERVER_PORT,
     sharedSkillRoots: { user: [], project: [] },
   };
@@ -388,7 +392,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   });
   const access = createAccessService({
     db,
-    localToken: await readOrCreateLocalAccessToken(runtimeConfig.dataDir),
+    ...(await readOrCreateLocalAccessTokens(runtimeConfig.dataDir)),
     signingKey: await readOrCreateAccessSigningKey(runtimeConfig.dataDir),
   });
   const {
@@ -524,7 +528,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
 
   if (
     !isLoopbackHostname(serverConfig.BB_SERVER_BIND_HOST) &&
-    !isSignInRequired(db)
+    !isSignInEnforced({ config: runtimeConfig, db })
   ) {
     logger.warn(
       { bindHost: serverConfig.BB_SERVER_BIND_HOST },

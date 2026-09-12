@@ -139,6 +139,7 @@ export interface AccessService {
 interface CreateAccessServiceArgs {
   db: DbConnection;
   localToken: string;
+  legacyLocalToken?: string;
   signingKey: string;
   now?: () => number;
 }
@@ -409,7 +410,11 @@ export function createAccessService(
     },
 
     isLocalToken(value) {
-      return timingSafeEqualStrings(value, args.localToken);
+      return (
+        timingSafeEqualStrings(value, args.localToken) ||
+        (args.legacyLocalToken !== undefined &&
+          timingSafeEqualStrings(value, args.legacyLocalToken))
+      );
     },
 
     createPairing() {
