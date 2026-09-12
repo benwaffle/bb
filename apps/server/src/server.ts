@@ -2,7 +2,7 @@ import {
   getOrCreateServerId,
   listThreadIdsWithProvisioningQueueWaitsForProvider,
 } from "@bb/db";
-import { isSignInRequired } from "./services/access/require-sign-in.js";
+import { isSignInEnforced } from "./services/access/require-sign-in.js";
 import {
   refreshServerAccessOrigins,
   restoreServerAccessOrigins,
@@ -31,7 +31,7 @@ import {
   declineSameMachineWebSocketCompression,
   WEB_SOCKET_COMPRESSION,
 } from "./ws/compression.js";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import { extname, join, resolve } from "node:path";
@@ -47,6 +47,11 @@ import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import type { ServerAppDeps } from "./types.js";
 import { ApiError, createServerErrorHandler } from "./errors.js";
+import {
+  fileReadCookieAuthenticated,
+  fileReadCookiesForResponse,
+  hostHeaderProblem,
+} from "./api-auth.js";
 import { registerEnvironmentRoutes } from "./routes/environments.js";
 import { registerFileRoutes } from "./routes/files.js";
 import { registerHostRoutes } from "./routes/hosts.js";
@@ -506,6 +511,7 @@ export function createApp(
     },
   };
   const pendingServerMove = serverMoveOptions.pending;
+  const fileReadKey = randomBytes(32).toString("base64url");
 
   app.use("*", async (context, next) => {
     const signal = context.req.raw.signal;
@@ -517,6 +523,15 @@ export function createApp(
     if (problem !== null) {
       throw new ApiError(problem.status, problem.code, problem.error);
     }
+    const loopbackProblem = hostHeaderProblem(context, deps);
+    if (loopbackProblem !== null) {
+      throw new ApiError(
+        loopbackProblem.status,
+        loopbackProblem.code,
+        loopbackProblem.error,
+        false,
+      );
+    }
     return next();
   });
   app.use("*", async (context, next) => {
@@ -525,7 +540,7 @@ export function createApp(
       context,
       {
         ...deps,
-        requireSignIn: () => isSignInRequired(deps.db),
+        requireSignIn: () => isSignInEnforced(deps),
         isPluginCallerToken: (token) => {
           const resolution = pluginService.resolveRpcCaller(token);
           return resolution.ok && resolution.caller.kind === "plugin";
@@ -580,6 +595,7 @@ export function createApp(
     }
     const access = getRequestAccess(context);
     if (isAuthenticatedAccess(access)) return next();
+    if (fileReadCookieAuthenticated(context, fileReadKey)) return next();
     if (access.kind === "anonymous" && access.problem !== null) {
       throw new ApiError(
         401,
@@ -965,7 +981,19 @@ export function createApp(
     if (problem !== null) {
       throw new ApiError(problem.status, problem.code, problem.error);
     }
-    return next();
+    await next();
+    if (
+      isSignInEnforced(deps) &&
+      isAuthenticatedAccess(getRequestAccess(context))
+    ) {
+      for (const cookie of fileReadCookiesForResponse(
+        context,
+        context.res,
+        fileReadKey,
+      )) {
+        context.res.headers.append("set-cookie", cookie);
+      }
+    }
   });
   const pluginCatalogService = createPluginCatalogService({
     db: deps.db,

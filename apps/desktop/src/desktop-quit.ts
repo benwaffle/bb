@@ -1,4 +1,55 @@
-import type { DesktopQuitStatus } from "@bb/server-contract";
+import { appSettingsSchema } from "@bb/domain";
+import {
+  desktopQuitStatusSchema,
+  type DesktopQuitStatus,
+} from "@bb/server-contract";
+import { z } from "zod";
+
+const LOCAL_QUIT_REQUEST_TIMEOUT_MS = 3000;
+
+interface LocalQuitRequestArgs {
+  fetchImpl: typeof fetch;
+  serverUrl: string;
+}
+
+export async function readLocalQuitStatus(
+  args: LocalQuitRequestArgs,
+): Promise<DesktopQuitStatus> {
+  const response = await args.fetchImpl(
+    new URL("/api/v1/system/quit-status", args.serverUrl).toString(),
+    { signal: AbortSignal.timeout(LOCAL_QUIT_REQUEST_TIMEOUT_MS) },
+  );
+  if (!response.ok)
+    throw new Error(`Quit status request failed: ${response.status}`);
+  return desktopQuitStatusSchema.parse(await response.json());
+}
+
+export async function disableLocalQuitConfirmation(
+  args: LocalQuitRequestArgs,
+): Promise<void> {
+  const configResponse = await args.fetchImpl(
+    new URL("/api/v1/system/config", args.serverUrl).toString(),
+    { signal: AbortSignal.timeout(LOCAL_QUIT_REQUEST_TIMEOUT_MS) },
+  );
+  if (!configResponse.ok)
+    throw new Error(
+      `Could not read general settings: ${configResponse.status}`,
+    );
+  const { generalSettings } = z
+    .object({ generalSettings: appSettingsSchema.strip() })
+    .parse(await configResponse.json());
+  const response = await args.fetchImpl(
+    new URL("/api/v1/settings/general", args.serverUrl).toString(),
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...generalSettings, confirmDesktopQuit: false }),
+      signal: AbortSignal.timeout(LOCAL_QUIT_REQUEST_TIMEOUT_MS),
+    },
+  );
+  if (!response.ok)
+    throw new Error(`Could not save quit preference: ${response.status}`);
+}
 
 interface QuitEvent {
   preventDefault(): void;

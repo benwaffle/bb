@@ -1,5 +1,6 @@
 import { installDefaultEnvironmentProviders } from "./environment-provider.js";
 import { registerTestHarnessWarmup } from "./test-harness-warmup.js";
+import { readOrCreateLocalAccessTokens } from "../../src/services/access/legacy-api-token.js";
 import {
   createAccessService,
   readOrCreateAccessSigningKey,
@@ -262,12 +263,14 @@ export async function createTestAppHarness(
     },
   };
   const config: ServerRuntimeConfig = {
+    alwaysRequireSignIn: false,
     appVersion: "0.0.0-test",
     builtinSkillsRootPath: join(dataDir, "builtin-skills"),
     customModels: [],
     dataDir,
     featureFlags: defaultFeatureFlags,
     performanceDiagnosticsAvailable: false,
+    restrictHostHeaderToLoopback: false,
     hostDaemonPort: 3001,
     marketplaceUrl: "https://marketplace.invalid/marketplace.json",
     inheritedSkillsRootPaths: [],
@@ -370,7 +373,7 @@ export async function createTestAppHarness(
   const deps: ServerAppDeps = {
     access: createAccessService({
       db,
-      localToken: await readOrCreateLocalAccessToken(dataDir),
+      ...(await readOrCreateLocalAccessTokens(dataDir)),
       signingKey: await readOrCreateAccessSigningKey(dataDir),
     }),
     appUpdate,
