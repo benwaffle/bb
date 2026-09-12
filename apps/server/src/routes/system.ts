@@ -15,7 +15,7 @@ import {
   type RequestAccessReader,
 } from "../request-access.js";
 import { serverAccessOverview } from "../services/machines/server-access.js";
-import { isSignInRequired } from "../services/access/require-sign-in.js";
+import { isSignInEnforced } from "../services/access/require-sign-in.js";
 import { turnSignInOffIfServerRoutesFlips } from "./access.js";
 import {
   getAppSettings,
@@ -230,7 +230,7 @@ export function registerSystemRoutes(
       defaultKeybindings: DEFAULT_APP_KEYBINDINGS,
       keybindingOverrides,
       experiments: getExperiments(deps.db),
-      requireSignIn: isSignInRequired(deps.db),
+      requireSignIn: isSignInEnforced(deps),
       performanceDiagnosticsAvailable:
         deps.config.performanceDiagnosticsAvailable,
       appearance: await resolveSelectedTheme(

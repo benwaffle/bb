@@ -26,6 +26,7 @@ import type { AccessService } from "./services/access/access-service.js";
 export type ServerLogger = Pick<Logger, "debug" | "error" | "info" | "warn">;
 
 export interface ServerRuntimeConfig {
+  alwaysRequireSignIn: boolean;
   appVersion: string;
   builtinSkillsRootPath: string;
   customModels: CustomProviderModel[];
@@ -36,6 +37,7 @@ export interface ServerRuntimeConfig {
   isDevelopment: boolean;
   performanceDiagnosticsAvailable: boolean;
   marketplaceUrl: string;
+  restrictHostHeaderToLoopback: boolean;
   serverPort: number;
   sharedSkillRoots: ProviderNativeSkillRoots;
   appUrl?: string;
