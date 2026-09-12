@@ -56,6 +56,11 @@ npx bb-app@latest
 
 Then open `http://localhost:38886`.
 
+This fork always requires sign-in. Open the `signin` link that `bb-app` prints
+once it is ready; it signs the browser in with a one-time code. The `bb` CLI on
+the same machine uses `~/.bb/local-access-token`, and scripts can send the
+secret in `~/.bb/api-token` as a bearer token.
+
 To control bb from outside bb with the `bb` CLI, open **Settings → General →
 Command line** and choose **Install**. See
 [The bb Command On PATH](./docs/configuration.md#the-bb-command-on-path).

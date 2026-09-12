@@ -24,7 +24,7 @@ import {
 } from "../request-access.js";
 import { getTrustedRemoteAddress } from "../request-context.js";
 import type { AccessCredential } from "../services/access/access-service.js";
-import { isSignInRequired } from "../services/access/require-sign-in.js";
+import { isSignInEnforced } from "../services/access/require-sign-in.js";
 import type { ServerAppDeps } from "../types.js";
 
 const ACCESS_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
@@ -185,7 +185,7 @@ export function changeRequireSignIn(
   }
   setRequireSignIn(deps.db, enabled);
   deps.hub.notifySystem(["config-changed"]);
-  return { requireSignIn: isSignInRequired(deps.db) };
+  return { requireSignIn: isSignInEnforced(deps) };
 }
 
 export function turnSignInOffIfServerRoutesFlips(
@@ -246,7 +246,7 @@ export function registerAccessRoutes(app: Hono, deps: AccessRouteDeps): void {
   get(routes.session, (context) => {
     context.header("cache-control", "no-store");
     return context.json(
-      sessionResponse(getRequestAccess(context), isSignInRequired(deps.db)),
+      sessionResponse(getRequestAccess(context), isSignInEnforced(deps)),
     );
   });
 
