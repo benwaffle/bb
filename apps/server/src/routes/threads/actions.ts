@@ -607,7 +607,11 @@ export function registerThreadActionRoutes(
       payload.file === null ? null : normalizeThreadOpenFile(payload.file);
     const delivered = deps.hub.notifyThreadOpen(
       { projectId: publicThread.projectId, threadId: publicThread.id },
-      { split: payload.split ?? "replace", file },
+      {
+        split: payload.split ?? "replace",
+        file,
+        focus: payload.focus ?? false,
+      },
     );
     return context.json({ delivered });
   });

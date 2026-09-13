@@ -62,6 +62,7 @@ describe("public thread open", () => {
           path: "src/index.ts",
           lineNumber: 42,
         },
+        focus: false,
       });
 
       expect(getThread(harness.db, thread.id)).toEqual(before);
