@@ -4698,5 +4698,34 @@
     "availability": "not-applicable",
     "note": "Core analytics event attribution belongs to bb, not a plugin-facing event publisher. The existing SDK transport remains unchanged.",
     "entries": ["method bb.sdk.system.experimental_recordTelemetryEvent"]
+  },
+  {
+    "area": "Fork: Claude Code session import",
+    "disposition": "review",
+    "availability": "unmapped",
+    "note": "Fork-only API carried by benwaffle/bb, not in upstream bb. Keep it on V1 until the fork either upstreams it or maps it to a Next service.",
+    "entries": [
+      "member .#PluginBoundThreadsArea.experimental_importProviderSession",
+      "member .#PluginBoundThreadsArea.experimental_providerSessions",
+      "member ./app#PluginBoundThreadsArea.experimental_importProviderSession",
+      "member ./app#PluginBoundThreadsArea.experimental_providerSessions",
+      "member ./provider-bridge#CreateDeltaAssemblerOptions.now",
+      "member ./provider-bridge#CreateDeltaAssemblerOptions.onDeferredEvents",
+      "member ./provider-bridge#CreateDeltaAssemblerOptions.stableItemId",
+      "member ./provider-bridge#DeltaAssembler.adoptLastTurn",
+      "member ./provider-bridge#DeltaAssembler.adoptOpenTurn",
+      "member ./provider-bridge#DeltaAssembler.assemble",
+      "member ./provider-bridge#DeltaAssembler.getBbItemId",
+      "member ./provider-bridge#DeltaAssembler.getBbTurnId",
+      "member ./provider-bridge#DeltaAssembler.getLastTurnId",
+      "member ./provider-bridge#DeltaAssembler.getOpenTurnId",
+      "member ./provider-bridge#DeltaAssembler.getProviderItemId",
+      "member ./provider-bridge#DeltaAssembler.getProviderTurnId",
+      "method bb.sdk.threads.experimental_importProviderSession",
+      "method bb.sdk.threads.experimental_providerSessions",
+      "type ./provider-bridge#CreateDeltaAssemblerOptions",
+      "type ./provider-bridge#DeltaAssembler",
+      "value ./provider-bridge#experimental_createDeltaAssembler"
+    ]
   }
 ]

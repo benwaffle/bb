@@ -19,6 +19,7 @@ const UNPREFIXED_BUNDLED_PLUGIN_IDS = [
   "bb-guide",
   "browser-automation",
   "bulk-reply",
+  "claude-code-session-import",
   "concurrency-limit",
   "connect",
   "custom-instructions",

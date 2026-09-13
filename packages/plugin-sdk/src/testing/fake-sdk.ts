@@ -127,6 +127,7 @@ function normalizeCallArgs(
     }
     case "threads.spawn":
     case "threads.fork":
+    case "threads.experimental_importProviderSession":
       return withThreadAttribution(pluginId, args);
     case "threads.getPluginMetadata":
     case "threads.experimental_listPluginMetadata":

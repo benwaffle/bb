@@ -1,6 +1,6 @@
 # bb SDK: threads
 
-53 methods of `threads`: threads: read, start, send to, stop, organise.
+55 methods of `threads`: threads: read, start, send to, stop, organise.
 Call one from a script with `await tools.bb({ method, args })`. Never pass `signal`.
 Generated from the SDK's types by `scripts/generate-sdk-catalog.mjs`; do not edit.
 
@@ -258,6 +258,45 @@ Import a thread file: recreates a deleted thread in its project. A recreated arc
 
 Returns: `{ threadId: string; rows: number; }`
 
+## threads.experimental_importProviderSession
+
+`args`:
+
+```ts
+{
+  environment: {
+    environmentId: string;
+    type: "reuse";
+  } | {
+    hostId?: string;
+    type: "host";
+    workspace: { branch?, path, type } | { baseBranch, type } | { type };
+  } | {
+    type: "project-default";
+  } | {
+    environmentProviderId: string;
+    inputs: unknown;
+    machine?: { hostId, type } | { inputs, machineProviderId, type };
+    type: "provider";
+  };
+  model?: string;
+  origin?: "app" | "cli" | "plugin" | "sdk";
+  originPluginId?: string;
+  permissionMode?: "accept-edits" | "auto" | "full";
+  pluginMetadata?: { [key: string]: unknown };
+  projectId: string;
+  providerId: string;
+  reasoningLevel?: string;
+  sourceProviderThreadId: string;
+  title?: string;
+  turns: ProviderSessionImportTurn[];
+}
+```
+
+Deeper fields are named only. The whole shape: `references/full/threads.experimental_importProviderSession.md`.
+
+Returns: `{ id: string; projectId: string; environmentId: string | null; providerId: string; title: string | null; titleFallback: string | null; sectionId: string | null; status: "error" | "pending" | "active" | "idle" | "starting" | "stopping"; parentThreadId: string | null; lifecycleOwnerThreadId: string |…`
+
 ## threads.experimental_listAncestors
 
 Each of `threadIds` (1–200 per request) that exists, with `ancestorIds` from its parent up to the root (empty for a root thread); archived and deleted threads included, unknown ids omitted. Experimental: see docs/api_to_audit.md.
@@ -317,6 +356,18 @@ Returns: `{ threads: { threadId: string; descendantIds: string[]; }[]; }`
 ```
 
 Returns: `{ threads: { threadId: string; metadata: JsonObject; }[]; }`
+
+## threads.experimental_providerSessions
+
+`args`:
+
+```ts
+{
+  providerId: string;
+}
+```
+
+Returns: `{ sessions: { providerThreadId: string; threadId: string; }[]; }`
 
 ## threads.experimental_regenerateTitle
 

@@ -9,6 +9,82 @@
 }
 ```
 
+### ProviderSessionImportArgs
+
+```ts
+{
+  environment: {
+    environmentId: string;
+    type: "reuse";
+  } | {
+    hostId?: string;
+    type: "host";
+    workspace: { branch?, path, type } | { baseBranch, type } | { type };
+  } | {
+    type: "project-default";
+  } | {
+    environmentProviderId: string;
+    inputs: unknown;
+    machine?: { hostId, type } | { inputs, machineProviderId, type };
+    type: "provider";
+  };
+  model?: string;
+  origin?: "app" | "cli" | "plugin" | "sdk";
+  originPluginId?: string;
+  permissionMode?: "accept-edits" | "auto" | "full";
+  pluginMetadata?: { [key: string]: unknown };
+  projectId: string;
+  providerId: string;
+  reasoningLevel?: string;
+  sourceProviderThreadId: string;
+  title?: string;
+  turns: ProviderSessionImportTurn[];
+}
+```
+
+### ProviderSessionImportEvent
+
+```ts
+{
+  at: number;
+  event: unknown;
+}
+```
+
+### ProviderSessionImportTurn
+
+```ts
+{
+  at: number;
+  events: ProviderSessionImportEvent[];
+  input: ({
+    mentions: { end, resource, start }[];
+    text: string;
+    type: "text";
+    visibility?: "agent-only";
+  } | {
+    type: "image";
+    url: string;
+    visibility?: "agent-only";
+  } | {
+    hostId?: string;
+    path: string;
+    sourceProjectId?: string;
+    type: "localImage";
+    visibility?: "agent-only";
+  } | {
+    hostId?: string;
+    mimeType?: string;
+    name?: string;
+    path: string;
+    sizeBytes?: number;
+    sourceProjectId?: string;
+    type: "localFile";
+    visibility?: "agent-only";
+  })[];
+}
+```
+
 ### SidebarThreadPageArgs
 
 ```ts
@@ -438,6 +514,14 @@
 {
   limit?: string | number;
   threadId: string;
+}
+```
+
+### ThreadProviderSessionsArgs
+
+```ts
+{
+  providerId: string;
 }
 ```
 

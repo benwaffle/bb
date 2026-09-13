@@ -77,7 +77,7 @@ const rules = [
   [
     "internal",
     "provider-bridge",
-    /(?:ProviderBridgeDefinition|ProviderBridgeEntry|experimental_acpProviderBridge)\.(?:onClose|onSigint|onSigterm|handleLine)|experimental_PluginServerBridgeHost\.emit/u,
+    /(?:ProviderBridgeDefinition|ProviderBridgeEntry|experimental_acpProviderBridge)\.(?:onClose|onSigint|onSigterm|handleLine)|experimental_PluginServerBridgeHost\.emit|CreateDeltaAssemblerOptions\.onDeferredEvents/u,
   ],
   [
     "keep",
