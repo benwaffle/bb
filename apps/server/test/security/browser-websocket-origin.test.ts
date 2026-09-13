@@ -16,11 +16,11 @@ function websocketUrl(baseUrl: string, path: string): string {
   return url.href;
 }
 
-function signedIn(
+function browserHeaders(
   headers: Record<string, string> = {},
 ): Record<string, string> {
   if (server === null) throw new Error("start the test server first");
-  return { authorization: server.localAuthorization, ...headers };
+  return headers;
 }
 
 function openWebSocket(
@@ -29,7 +29,10 @@ function openWebSocket(
   headers?: Record<string, string>,
 ): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url, { origin, headers: signedIn(headers) });
+    const socket = new WebSocket(url, {
+      origin,
+      headers: browserHeaders(headers),
+    });
     sockets.add(socket);
     socket.once("open", () => resolve(socket));
     socket.once("error", reject);
@@ -42,7 +45,10 @@ function rejectedWebSocketStatus(
   headers?: Record<string, string>,
 ): Promise<number> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url, { origin, headers: signedIn(headers) });
+    const socket = new WebSocket(url, {
+      origin,
+      headers: browserHeaders(headers),
+    });
     sockets.add(socket);
     socket.once("open", () =>
       reject(new Error(`WebSocket unexpectedly opened for ${origin}`)),
@@ -123,7 +129,6 @@ describe("browser WebSocket origin boundary", () => {
   it("accepts direct IP and configured proxy WebSocket hosts", async () => {
     server = await startTestServer({ appUrl: "https://box.ts.net" });
     const port = new URL(server.baseUrl).port;
-    const authorization = server.localAuthorization;
     for (const origin of [
       `http://192.168.1.5:${port}`,
       `http://[::1]:${port}`,
@@ -133,7 +138,6 @@ describe("browser WebSocket origin boundary", () => {
         websocketUrl(server.baseUrl, "/ws"),
         origin,
         {
-          authorization,
           host: new URL(origin).host,
           "x-forwarded-proto": new URL(origin).protocol.slice(0, -1),
         },
@@ -144,7 +148,6 @@ describe("browser WebSocket origin boundary", () => {
       websocketUrl(server.baseUrl, "/ws"),
       "https://box.ts.net",
       {
-        authorization,
         host: new URL(server.baseUrl).host,
         "x-forwarded-host": "box.ts.net",
         "x-forwarded-proto": "https",

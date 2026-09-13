@@ -1,4 +1,7 @@
 import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { readLocalAccessTokenSync } from "@bb/config/local-access-token";
 import { createNodeBbSdk } from "@bb/sdk/node";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -13,11 +16,11 @@ afterEach(async () => {
   server = null;
 });
 
-function signedIn(
+function browserHeaders(
   headers: Record<string, string> = {},
 ): Record<string, string> {
   if (server === null) throw new Error("start the test server first");
-  return { authorization: server.localAuthorization, ...headers };
+  return headers;
 }
 
 interface RequestArgs {
@@ -34,7 +37,7 @@ async function statusFor(
     new URL(args.path ?? "/api/v1/threads", baseUrl),
     {
       method: args.method ?? "GET",
-      headers: signedIn(args.headers),
+      headers: browserHeaders(args.headers),
     },
   );
   return response.status;
@@ -53,7 +56,7 @@ function rawStatus(
         host: url.hostname,
         port: url.port,
         path: url.pathname,
-        headers: signedIn(headers),
+        headers: browserHeaders(headers),
         method,
       },
       (response) => {
@@ -138,10 +141,8 @@ describe("/api/v1 browser origin guard", () => {
 
   it("does not trust an attacker origin through forwarded headers", async () => {
     server = await startTestServer();
-    const authorization = server.localAuthorization;
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         host: new URL(server.baseUrl).host,
         origin: "https://attacker.example",
         "x-forwarded-host": "attacker.example",
@@ -231,7 +232,6 @@ describe("/api/v1 browser origin guard", () => {
   it("accepts direct IP access and a configured Tailscale proxy", async () => {
     server = await startTestServer({ appUrl: "https://box.ts.net" });
     const port = new URL(server.baseUrl).port;
-    const authorization = server.localAuthorization;
 
     for (const host of [
       `192.168.1.5:${port}`,
@@ -239,14 +239,11 @@ describe("/api/v1 browser origin guard", () => {
       `[2001:db8::5]:${port}`,
       "box.ts.net",
     ]) {
-      expect(await rawStatus(server.baseUrl, { authorization, host })).toBe(
-        200,
-      );
+      expect(await rawStatus(server.baseUrl, { host })).toBe(200);
     }
 
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         origin: `http://192.168.1.5:${port}`,
         host: `192.168.1.5:${port}`,
       }),
@@ -254,7 +251,6 @@ describe("/api/v1 browser origin guard", () => {
 
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         origin: "https://box.ts.net",
         host: "box.ts.net",
         "x-forwarded-proto": "https",
@@ -263,7 +259,6 @@ describe("/api/v1 browser origin guard", () => {
 
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         origin: "https://box.ts.net",
         host: `127.0.0.1:${port}`,
         "x-forwarded-host": "box.ts.net",
@@ -273,7 +268,6 @@ describe("/api/v1 browser origin guard", () => {
 
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         origin: `http://192.168.1.5:${port}`,
         host: `127.0.0.1:${port}`,
         "x-forwarded-host": `192.168.1.5:${port}`,
@@ -282,7 +276,6 @@ describe("/api/v1 browser origin guard", () => {
 
     expect(
       await rawStatus(server.baseUrl, {
-        authorization,
         origin: `http://[::1]:${port}`,
         host: `[::1]:${port}`,
       }),
@@ -299,6 +292,60 @@ describe("/api/v1 browser origin guard", () => {
         host: `127.0.0.1:${port}`,
       }),
     ).toBe(403);
+  });
+
+  it("lets a local-token caller bypass the origin guard, but not a browser session", async () => {
+    server = await startTestServer({ alwaysRequireSignIn: true });
+    const origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+    const localToken = readLocalAccessTokenSync(server.config.dataDir);
+    const legacyToken = (
+      await readFile(join(server.config.dataDir, "api-token"), "utf8")
+    ).trim();
+
+    for (const token of [localToken, legacyToken]) {
+      expect(
+        await statusFor(server.baseUrl, {
+          headers: { origin, authorization: `Bearer ${token}` },
+        }),
+      ).toBe(200);
+    }
+    expect(
+      await statusFor(server.baseUrl, {
+        method: "POST",
+        path: "/api/v1/threads",
+        headers: {
+          origin,
+          authorization: `Bearer ${localToken}`,
+          "content-type": "application/json",
+        },
+      }),
+    ).not.toBe(403);
+
+    const session = await fetch(
+      `${server.baseUrl}/api/v1/access/local-sessions`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${localToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ label: "browser" }),
+      },
+    );
+    const { cookieName, token } = (await session.json()) as {
+      cookieName: string;
+      token: string;
+    };
+    const cookie = `${cookieName}=${token}`;
+    const cookieStatus = async (headers: Record<string, string>) =>
+      (await fetch(`${server!.baseUrl}/api/v1/threads`, { headers })).status;
+    expect(await cookieStatus({ cookie })).toBe(200);
+    expect(await cookieStatus({ origin, cookie })).toBe(403);
+    expect(
+      await statusFor(server.baseUrl, {
+        headers: { origin, authorization: "Bearer not-the-token" },
+      }),
+    ).toBe(401);
   });
 
   it("accepts a configured app origin", async () => {
