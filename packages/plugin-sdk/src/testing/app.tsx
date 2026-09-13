@@ -2576,6 +2576,7 @@ export interface CapturedPluginApp {
   codeFenceRenderers: ExperimentalCodeFenceRendererRegistration[];
   messageActions: PluginMessageActionRegistration<unknown>[];
   messageMetadata: ExperimentalMessageMetadataRegistration[];
+  commandPaletteActions: CollectedPluginCommandRegistration[];
   providerIcons: CollectedPluginProviderIconRegistration[];
   icons: ExperimentalIconRegistration[];
   timelineRenderers: PluginTimelineRendererRegistration[];
