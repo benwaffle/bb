@@ -68,6 +68,8 @@ import {
   getRequestSource,
   getRequestUser,
 } from "../../request-context.js";
+import { createProviderSessionImportFromRequest } from "../../services/threads/provider-session-import.js";
+import { listProviderSessionIdentities } from "../../services/threads/provider-sessions.js";
 import { requireChildThreadsConfirmation } from "../../services/threads/child-thread-confirmation.js";
 import {
   toThreadListEntryResponses,
@@ -431,6 +433,21 @@ export function registerThreadBaseRoutes(app: Hono, deps: AppDeps): void {
     });
     return context.json(toThreadResponseFromThread(deps, { thread }), 201);
   });
+
+  post(routes.importProviderSession, async (context, payload) => {
+    const thread = await createProviderSessionImportFromRequest(deps, payload, {
+      createdByUserId: getRequestUser(context),
+    });
+    return context.json(toThreadResponseFromThread(deps, { thread }), 201);
+  });
+
+  get(routes.providerSessions, (context, query) =>
+    context.json({
+      sessions: listProviderSessionIdentities(deps, {
+        providerId: query.providerId,
+      }),
+    }),
+  );
 
   get(routes.get, (context, query) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
