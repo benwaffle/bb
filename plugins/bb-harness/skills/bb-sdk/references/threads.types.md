@@ -456,6 +456,7 @@
     path: string;
     source: "host" | "thread-storage" | "workspace";
   } | null;
+  focus?: boolean;
   split?: "down" | "left" | "replace" | "right" | "top";
   threadId: string;
 }
