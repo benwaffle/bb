@@ -585,6 +585,7 @@ Returns: `{ message: { id: string; threadId: string; turnId: string | null; sour
     path: string;
     source: "host" | "thread-storage" | "workspace";
   } | null;
+  focus?: boolean;
   split?: "down" | "left" | "replace" | "right" | "top";
   threadId: string;
 }
