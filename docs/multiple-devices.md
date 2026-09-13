@@ -110,7 +110,11 @@ the same secret as `local-access-token` and is sent without the `bbl_` prefix
 (`Authorization: Bearer <contents of api-token>`). When only one of the two
 files exists, the server writes the other from it at startup; when both exist
 with different secrets, both work. A server bound to loopback also refuses
-any `Host` header other than a loopback name or the `BB_APP_URL` hostname.
+any `Host` header other than a loopback name or the `BB_APP_URL` hostname. A request
+that presents the local token, from either file, as a bearer header skips the
+browser `Origin` check, so browser extensions and other clients that hold it can
+call `/api/v1` from any origin; browser sessions still must come from a bb app
+origin.
 
 Turn it on before you open bb to a network. While it is on, every request needs
 a credential, including requests from the server machine itself. bb never

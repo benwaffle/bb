@@ -108,6 +108,7 @@ import {
 import {
   accessProblemMessage,
   getRequestAccess,
+  type RequestAccessReader,
   isAuthenticatedAccess,
   requiresAuthenticatedAccess,
   resolveRequestAccess,
@@ -473,6 +474,11 @@ function closeWebSocketServer(args: CloseWebSocketServerArgs): Promise<void> {
       resolvePromise();
     });
   });
+}
+
+function isLocalTokenRequest(context: RequestAccessReader): boolean {
+  const access = getRequestAccess(context);
+  return access.kind === "owner" && access.via === "local";
 }
 
 export function createApp(
@@ -949,7 +955,9 @@ export function createApp(
     if (PLUGIN_WIRE_HTTP_PATH.test(context.req.path)) {
       return next();
     }
-    const problem = browserRequestProblem(context, deps);
+    const problem = isLocalTokenRequest(context)
+      ? null
+      : browserRequestProblem(context, deps);
     if (problem !== null) {
       throw new ApiError(problem.status, problem.code, problem.error);
     }
@@ -1040,8 +1048,9 @@ export function createApp(
   app.route("/internal", internalApi);
 
   const assertBrowserWebSocketAllowed = (
-    context: Parameters<typeof browserRequestProblem>[0],
+    context: Parameters<typeof browserRequestProblem>[0] & RequestAccessReader,
   ): void => {
+    if (isLocalTokenRequest(context)) return;
     const problem = browserRequestProblem(context, deps);
     if (problem !== null) {
       throw new ApiError(problem.status, problem.code, problem.error, false);
