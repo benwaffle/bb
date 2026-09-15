@@ -20,6 +20,7 @@ interface VoiceRecordingBarProps {
   stream?: MediaStream | null;
   microphoneWarning: string | null;
   submitIcon: IconName;
+  hint?: string;
   onConfirm: () => void;
   onSend: () => void;
   onCancel: () => void;
@@ -38,6 +39,7 @@ export function VoiceRecordingBar({
   stream,
   microphoneWarning,
   submitIcon,
+  hint,
   onConfirm,
   onSend,
   onCancel,
@@ -68,18 +70,26 @@ export function VoiceRecordingBar({
       >
         <Icon name="X" className="size-4" />
       </Button>
-      <div className="relative flex min-w-0 flex-1 items-center">
+      <div className="relative flex min-w-0 flex-1 items-center gap-2">
         <ActivityMotion
           motion="shine"
           active={isTranscribing}
           as="div"
-          className="block h-7 w-full"
+          className="block h-7 min-w-0 flex-1"
         >
           <WaveformVisualizer
             levels={levels ?? streamLevels}
             active={!isTranscribing}
           />
         </ActivityMotion>
+        {hint ? (
+          <span
+            data-voice-hint=""
+            className="shrink-0 text-xs text-subtle-foreground"
+          >
+            {hint}
+          </span>
+        ) : null}
         <span className="sr-only" aria-live="polite">
           {isTranscribing ? "Transcribing" : "Recording"}
         </span>
