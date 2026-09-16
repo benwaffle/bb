@@ -4734,5 +4734,17 @@
       "member ./app#PluginBoundThreadsArea.backgroundCommands",
       "method bb.sdk.threads.backgroundCommands"
     ]
+  },
+  {
+    "area": "Fork: thread cost",
+    "disposition": "review",
+    "availability": "unmapped",
+    "note": "Fork-only API carried by benwaffle/bb, not in upstream bb. Keep it on V1 until the fork either upstreams it or maps it to a Next service.",
+    "entries": [
+      "member .#PluginBoundThreadsArea.cost",
+      "member ./app#PluginBoundThreadsArea.cost",
+      "method bb.sdk.threads.cost",
+      "type ./provider-bridge#ThreadEventModelTokenUsage"
+    ]
   }
 ]

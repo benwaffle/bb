@@ -30,6 +30,7 @@ import { z } from "zod";
 import {
   type ThreadFailedTurn,
   type ThreadResponse,
+  type ThreadCost,
   type ThreadTimelineResponse,
   type TimelineConversationRow,
   THREAD_EVENT_LIST_PAGE_SIZE,
@@ -44,6 +45,7 @@ import {
   printEnvironmentInfo,
 } from "../environment-helpers.js";
 import { fetchThreadPendingTodos, printPendingTodos } from "./pending-todos.js";
+import { fetchThreadCost, formatThreadCostLine } from "./cost.js";
 
 interface ThreadShowCommandOptions {
   self?: boolean;
@@ -89,6 +91,7 @@ interface ThreadShowWorkEnvironment {
 }
 
 interface ThreadShowJsonPayload extends ThreadStatusPayload {
+  cost: ThreadCost | null;
   environment: ThreadShowEnvironmentJsonPayload | null;
   workEnvironments: ThreadShowWorkEnvironment[];
   pendingTodos: ThreadTimelinePendingTodos | null;
@@ -399,6 +402,8 @@ export function registerShowCommand(
         );
         const pendingTodosRead = fetchThreadPendingTodos({ sdk, threadId });
 
+        const cost = await fetchThreadCost({ sdk, threadId });
+
         if (opts.json) {
           const [
             environment,
@@ -413,6 +418,7 @@ export function registerShowCommand(
           ]);
           const jsonPayload: ThreadShowJsonPayload = {
             ...statusPayload,
+            cost,
             environment: threadShowEnvironmentJson(
               environment,
               fetchedPullRequest,
@@ -458,6 +464,10 @@ export function registerShowCommand(
           fetchedPullRequest,
           workEnvironments,
         );
+
+        if (cost) {
+          console.log(`  Cost: ${formatThreadCostLine(cost)}`);
+        }
 
         printPendingTodos(pendingTodos);
 

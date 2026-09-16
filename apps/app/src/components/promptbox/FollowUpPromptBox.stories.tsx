@@ -16,6 +16,7 @@ import {
 import type {
   SystemExecutionOptionsModelLoadError,
   ThreadContextWindowUsage,
+  ThreadCost,
 } from "@bb/server-contract";
 import {
   FollowUpPromptBox,
@@ -302,6 +303,47 @@ const usage: ThreadContextWindowUsage = {
   estimated: false,
 };
 
+const threadCost: ThreadCost = {
+  totalUsd: 0.23,
+  source: "mixed",
+  tokens: {
+    totalTokens: 812_400,
+    inputTokens: 12_400,
+    cachedInputTokens: 780_000,
+    cacheWriteInputTokens: 24_000,
+    outputTokens: 20_000,
+    reasoningOutputTokens: 0,
+  },
+  models: [
+    {
+      model: "claude-opus-5",
+      costUsd: 0.21,
+      source: "reported",
+      tokens: {
+        totalTokens: 792_400,
+        inputTokens: 12_400,
+        cachedInputTokens: 760_000,
+        cacheWriteInputTokens: 24_000,
+        outputTokens: 20_000,
+        reasoningOutputTokens: 0,
+      },
+    },
+    {
+      model: "claude-haiku-4-5",
+      costUsd: 0.02,
+      source: "estimated",
+      tokens: {
+        totalTokens: 20_000,
+        inputTokens: 0,
+        cachedInputTokens: 20_000,
+        cacheWriteInputTokens: 0,
+        outputTokens: 0,
+        reasoningOutputTokens: 0,
+      },
+    },
+  ],
+};
+
 const typeaheadBase = makeTypeaheadConfig();
 
 const attachmentsBase: AttachmentsConfig = {
@@ -556,6 +598,7 @@ interface RowConfig {
   environmentSummary?: ReactNode | null;
   contextWindowUsage?: ThreadContextWindowUsage | null;
   compactBeforeSend?: CompactBeforeSendOffer | null;
+  cost?: ThreadCost | null;
   stack?: ReactNode | null;
   queuedMessages?: readonly ThreadQueuedMessage[];
   collapseResetKey?: string;
@@ -597,6 +640,7 @@ function Row({
   environmentSummary = localEnvironmentSummary,
   contextWindowUsage = null,
   compactBeforeSend = null,
+  cost = null,
   stack = null,
   queuedMessages: initialQueuedMessages,
   collapseResetKey = "thr_demo",
@@ -684,6 +728,7 @@ function Row({
                 }}
                 environmentSummary={null}
                 contextWindowUsage={null}
+                cost={null}
                 execution={execution}
                 executionReadOnly
                 permission={permission}
@@ -776,6 +821,7 @@ function Row({
         environmentSummary={environmentSummary}
         contextWindowUsage={contextWindowUsage}
         compactBeforeSend={compactBeforeSend}
+        cost={cost}
         execution={execution}
         permission={permission}
         activePromptMode={activePromptMode}
@@ -799,6 +845,7 @@ function StackedCardsWithPillsRow() {
       stack={contextBannerElement}
       queuedMessages={queuedMessages}
       contextWindowUsage={usage}
+      cost={threadCost}
       environmentSummary={multiMachineEnvironmentSummary}
     />
   );
