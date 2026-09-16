@@ -5,6 +5,7 @@ import { registerActionsCommands } from "./actions.js";
 import { registerBackgroundTaskCommands } from "./background-tasks.js";
 import { registerThreadEnvironmentCommands } from "./environments.js";
 import { registerBackgroundCommands } from "./background.js";
+import { registerCostCommand } from "./cost.js";
 import { registerCountCommand } from "./count.js";
 import { registerInteractionCommands } from "./interactions.js";
 import { registerListCommand } from "./list.js";
@@ -27,6 +28,7 @@ export function registerThreadCommands(
   registerForkCommand(thread, getUrl);
   registerListCommand(thread, getUrl);
   registerCountCommand(thread, getUrl);
+  registerCostCommand(thread, getUrl);
   registerContextCommand(thread, getUrl);
   registerTransferCommands(thread, getUrl);
   registerSessionStateCommands(thread, getUrl);
