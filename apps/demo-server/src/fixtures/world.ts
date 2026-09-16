@@ -85,6 +85,7 @@ export function threadListEntry(
     environmentWorkspaceDisplayKind: "other",
     queuedWork: "none",
     workEnvironmentIds: [],
+    cost: null,
   };
 }
 
