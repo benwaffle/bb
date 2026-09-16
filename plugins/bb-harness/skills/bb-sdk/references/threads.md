@@ -1,6 +1,6 @@
 # bb SDK: threads
 
-56 methods of `threads`: threads: read, start, send to, stop, organise.
+57 methods of `threads`: threads: read, start, send to, stop, organise.
 Call one from a script with `await tools.bb({ method, args })`. Never pass `signal`.
 Generated from the SDK's types by `scripts/generate-sdk-catalog.mjs`; do not edit.
 
@@ -126,6 +126,18 @@ Returns: `{ usage: { usedTokens: number; modelContextWindow: number; estimated: 
 ```
 
 Returns: `{ items: { id: string; messageSeq: number; role: "user" | "assistant"; preview: string; attachmentSummary: { imageCount: number; fileCount: number; } | null; }[]; maxSeq: number; }`
+
+## threads.cost
+
+`args`:
+
+```ts
+{
+  threadId: string;
+}
+```
+
+Returns: `{ cost: { totalUsd: number | null; source: "reported" | "estimated" | "mixed"; tokens: { totalTokens: number; inputTokens: number; cachedInputTokens: number; cacheWriteInputTokens: number; outputTokens: number; reasoningOutputTokens: number; }; models: { model: string; costUsd: number | null; sourc…`
 
 ## threads.count
 
