@@ -230,6 +230,7 @@ It lists primary and selected-only models. Use `--selected-model <model-id>` to 
 - `bb thread context`
 - `bb thread commands`
 - `bb thread options`
+- `bb thread cost`
 - `bb thread clear`
 - `bb thread cancel-plan`
 - `bb thread clear-goal`
