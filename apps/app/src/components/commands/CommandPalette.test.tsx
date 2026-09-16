@@ -333,6 +333,7 @@ function makeThread(
     title: `Title ${id}`,
     titleFallback: `Title ${id}`,
     sectionId: null,
+    cost: null,
     status: "idle",
     parentThreadId: null,
     lifecycleOwnerThreadId: null,

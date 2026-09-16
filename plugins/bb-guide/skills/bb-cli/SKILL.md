@@ -115,6 +115,7 @@ bb environment providers --json
 bb provider list --json  # add --environment <id> when the thread has one
 bb thread show "$BB_THREAD_ID" --json
 bb thread context --self --json
+bb thread cost --self --json
 bb plugin list --json
 bb skill list --json  # add --environment <id> when the thread has one
 ```
