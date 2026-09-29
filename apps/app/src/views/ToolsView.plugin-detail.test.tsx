@@ -27,6 +27,8 @@ import {
   type PluginListItem,
 } from "@/hooks/queries/plugin-settings-queries";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
+import { makePluginUpdatesSystemConfig } from "@/test/fixtures/system-config";
+import { systemConfigQueryKey } from "@/hooks/queries/query-keys";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import {
   resetPluginSlotStoreForTest,
@@ -359,6 +361,53 @@ describe("Plugins catalog close arbitration", () => {
 });
 
 describe("PluginDetail official catalog lifecycle", () => {
+  it.each([
+    { pluginUpdatesFromUi: false, reviewShown: false },
+    { pluginUpdatesFromUi: true, reviewShown: true },
+  ])(
+    "offers Review for a release outside the saved range only when pluginUpdatesFromUi is $pluginUpdatesFromUi",
+    ({ pluginUpdatesFromUi, reviewShown }) => {
+      const plugin: PluginListItem = {
+        ...GITHUB_PLUGIN,
+        source: "npm:@example/github@^1.6.0",
+        provenance: "direct",
+        catalogEntryId: null,
+        publisherLabel: null,
+        updateState: {
+          ...EMPTY_PLUGIN_UPDATE_STATE,
+          outcome: "current",
+          rangeUpgrade: {
+            currentRange: "^1.6.0",
+            range: "^2.0.0",
+            basis: "catalog" as const,
+            candidate: { version: "2.0.0", label: "2.0.0", display: "2.0.0" },
+            breaking: true,
+            reasons: [],
+          },
+        },
+      };
+      renderPluginDetail(
+        plugin,
+        {},
+        {
+          seedQueryClient: (queryClient) =>
+            queryClient.setQueryData(
+              systemConfigQueryKey(),
+              makePluginUpdatesSystemConfig(pluginUpdatesFromUi),
+            ),
+        },
+      );
+
+      expect(
+        screen.queryByRole("button", {
+          name: "Review the update of GitHub to 2.0.0",
+        }) !== null,
+      ).toBe(reviewShown);
+      expect(
+        screen.queryByText("bb plugin update github --range '^2.0.0'") !== null,
+      ).toBe(!reviewShown);
+    },
+  );
   it("shows a disabled Uninstall action for a built-in plugin", async () => {
     const onDelete = vi.fn();
     const builtinPlugin = {
