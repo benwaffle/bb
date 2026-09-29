@@ -28,6 +28,7 @@ import { Icon } from "@bb/shared-ui/icon";
 import { useNavigate } from "react-router-dom";
 import { pluginHasUpdateSurfaces } from "@bb/server-contract";
 import { reviewableRangeUpgrade } from "@/components/plugin/management/plugin-status";
+import { usePluginUpdatesFromUi } from "@/components/plugin/management/PluginCliUpdateHint";
 import {
   PluginDetailReleaseControl,
   PluginDetailReleaseStatus,
@@ -505,6 +506,7 @@ export function PluginDetail({
   configurationPath?: string;
 }) {
   const navigate = useNavigate();
+  const pluginUpdatesFromUi = usePluginUpdatesFromUi();
   const settingsSections = usePluginSlotKind("settingsSections");
   const sourceQuery = usePluginSource(plugin?.id ?? "", {
     enabled: plugin !== null && !plugin.source.startsWith("builtin:"),
@@ -539,6 +541,7 @@ export function PluginDetail({
         ? "Loading…"
         : "Install date unavailable";
   const hasReleaseControl =
+    pluginUpdatesFromUi &&
     hasUpdateManagement &&
     (plugin.updateState.availableVersion !== null ||
       reviewableRangeUpgrade(plugin) !== null);

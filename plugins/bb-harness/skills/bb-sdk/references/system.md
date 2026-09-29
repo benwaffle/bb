@@ -507,6 +507,7 @@ Returns: `{ compactExpiredCache: boolean; serverMove: boolean; performanceDiagno
   machineServerUrl: string | null;
   managedBranchPrefix: string;
   onboardingCompletedAt?: string | null;
+  pluginUpdatesFromUi?: boolean;
   providerCompletedTurnDisplay: { [key: string]: unknown };
   providerOrder: string[];
   resumeThreadsAfterRestart?: boolean;
@@ -532,6 +533,7 @@ Returns: `{ compactExpiredCache: boolean; serverMove: boolean; performanceDiagno
   machineServerUrl: string | null;
   managedBranchPrefix: string;
   onboardingCompletedAt?: string | null;
+  pluginUpdatesFromUi?: boolean;
   providerCompletedTurnDisplay: { [key: string]: unknown };
   providerOrder: string[];
   resumeThreadsAfterRestart?: boolean;

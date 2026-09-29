@@ -326,6 +326,12 @@ badge counts plugin updates. Updates are never applied automatically: `bb plugin
 demand and `bb plugin update` applies compatible candidates. Reinstalling an
 installed managed plugin is refused; use `bb plugin update`. A failed
 activation restores the previous version and leaves the failure visible.
+`pluginUpdatesFromUi` defaults to false: the Plugins page shows available
+updates with the hint "Updates are applied from the CLI after review: bb
+plugin update <id>", and the server rejects browser-session app update
+requests with 403. `bb plugin update` and the SDK send the local token, a
+device token, or a machine key and are unaffected. `bb settings general pluginUpdatesFromUi on` restores the app's
+Update actions.
 
 Exact npm versions, Git tags and commits, path sources, and bundled official
 plugins are pinned. npm ranges, dist-tags, and omitted specs, omitted Git refs

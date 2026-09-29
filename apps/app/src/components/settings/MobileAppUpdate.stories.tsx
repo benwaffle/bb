@@ -93,6 +93,7 @@ export const SidebarCard = () => (
               failuresByJobKey: new Map(),
             },
             pluginJobs: [],
+            pluginUpdatesFromUi: false,
           })}
           providers={null}
           restartPending={false}

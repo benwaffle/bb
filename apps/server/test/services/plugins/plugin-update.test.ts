@@ -188,7 +188,7 @@ async function createPluginUpdateFixture(
   registerPluginUpdateJobRoutes(app, updateJobs);
   registerPluginRoutes(
     app,
-    { config: { serverPort: 3334 }, db },
+    { config: { serverPort: 3334, alwaysRequireSignIn: false }, db },
     service,
     createPluginInstallJobs({ notifyChanged: () => {} }),
     updateJobs,
@@ -1052,7 +1052,7 @@ describe("plugin update service and routes", () => {
     app = new Hono();
     registerPluginRoutes(
       app,
-      { config: { serverPort: 3334 }, db },
+      { config: { serverPort: 3334, alwaysRequireSignIn: false }, db },
       service,
       createPluginInstallJobs({ notifyChanged: () => {} }),
       updateJobs,
