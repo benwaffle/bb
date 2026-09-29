@@ -628,6 +628,15 @@ export function BbAppUpdateRows({
       />
     );
 
+    if (desktopInfo.updatesEnabled === false) {
+      return row(
+        metadata,
+        <RowStateControl state="latest-unknown" />,
+        <RowStateCaption state="latest-unknown">
+          Updates disabled by configuration
+        </RowStateCaption>,
+      );
+    }
     if (desktopInfo.updateDownloaded) {
       return row(
         metadata,
