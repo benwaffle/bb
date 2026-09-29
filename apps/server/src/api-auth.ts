@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { isLoopbackHostname } from "@bb/config/loopback";
+import type { RequestAccess } from "./request-access.js";
 import type { ServerRuntimeConfig } from "./types.js";
 
 interface HostHeaderDeps {
@@ -276,4 +277,20 @@ export function fileReadCookieAuthenticated(
   return cookieValues(context.req.header("cookie"), FILE_READ_COOKIE_NAME).some(
     (value) => fileReadCapabilityCovers({ key, path, value }),
   );
+}
+
+export function isBrowserSessionAccess(access: RequestAccess): boolean {
+  switch (access.kind) {
+    case "owner":
+      return (
+        access.via === "open" ||
+        access.via === "connect" ||
+        (access.via === "credential" && access.credential.kind !== "device")
+      );
+    case "machine":
+      return false;
+    case "oauth":
+    case "anonymous":
+      return true;
+  }
 }
