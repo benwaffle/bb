@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readLocalAccessTokenSync } from "@bb/config/local-access-token";
-import { getRequireSignIn } from "@bb/db";
+import { defaultAppSettings } from "@bb/domain";
+import { getRequireSignIn, setAppSettings } from "@bb/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { createApp } from "../../src/server.js";
@@ -232,6 +233,94 @@ describe("always-on sign-in", () => {
         headers: { authorization },
       });
       expect(local.status, host).toBe(200);
+    }
+  });
+});
+
+describe("machines reaching a loopback-bound server through a proxy", () => {
+  const tailnetHost = "box.tail1234.ts.net";
+
+  it("accepts the machineServerUrl hostname with serverRoutes off", async () => {
+    const target = await createTarget({ restrictHostHeaderToLoopback: true });
+    const authorization = `Bearer ${localToken(target)}`;
+    expect(
+      (
+        await send(target, "/api/v1/projects", {
+          host: tailnetHost,
+          headers: { authorization },
+        })
+      ).status,
+    ).toBe(403);
+    setAppSettings(target.harness.db, {
+      ...defaultAppSettings,
+      machineServerUrl: `https://${tailnetHost}`,
+    });
+    const headerSets: Record<string, string>[] = [
+      { authorization },
+      { authorization, origin: "chrome-extension://abcdefghijklmnop" },
+    ];
+    for (const headers of headerSets) {
+      expect(
+        (await send(target, "/api/v1/projects", { host: tailnetHost, headers }))
+          .status,
+      ).toBe(200);
+    }
+    expect(
+      (await send(target, "/api/v1/projects", { host: tailnetHost })).status,
+    ).toBe(401);
+    expect(
+      (
+        await send(target, "/api/v1/projects", {
+          host: "attacker.example",
+          headers: { authorization },
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  it("serves server-machine-only internal routes to a loopback Host or the local token", async () => {
+    const target = await createTarget({ restrictHostHeaderToLoopback: true });
+    setAppSettings(target.harness.db, {
+      ...defaultAppSettings,
+      machineServerUrl: `https://${tailnetHost}`,
+    });
+    const authorization = `Bearer ${localToken(target)}`;
+    const legacy = `Bearer ${await legacyToken(target)}`;
+
+    const enrollKey = (host: string, headers: Record<string, string> = {}) =>
+      send(target, "/internal/hosts/enroll-key", {
+        method: "POST",
+        host,
+        headers,
+        body: {},
+      });
+    const tailnet = await enrollKey(tailnetHost);
+    expect(tailnet.status).toBe(401);
+    expect(await tailnet.json()).toMatchObject({
+      code: "local_token_required",
+    });
+    expect((await enrollKey(LOOPBACK_HOST)).status).toBe(401);
+    for (const credential of [authorization, legacy]) {
+      expect(
+        (await enrollKey(tailnetHost, { authorization: credential })).status,
+      ).toBe(201);
+    }
+
+    const pending = (host: string, headers: Record<string, string> = {}) =>
+      send(target, "/internal/server-move/pending", { host, headers });
+    const tailnetPending = await pending(tailnetHost);
+    expect(tailnetPending.status).toBe(403);
+    expect(await tailnetPending.json()).toMatchObject({
+      code: "loopback_only",
+    });
+    for (const response of [
+      await pending("localhost:3334"),
+      await pending(tailnetHost, { authorization }),
+      await pending(tailnetHost, { authorization: legacy }),
+    ]) {
+      expect(await response.json()).toMatchObject({
+        code: "server_move_not_pending",
+      });
     }
   });
 });
