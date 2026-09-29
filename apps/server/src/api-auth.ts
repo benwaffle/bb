@@ -1,10 +1,20 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { isLoopbackHostname } from "@bb/config/loopback";
-import type { RequestAccess } from "./request-access.js";
+import { isLoopbackAddress, isLoopbackHostname } from "@bb/config/loopback";
+import { getAppSettings, type DbConnection } from "@bb/db";
+import {
+  getRequestAccess,
+  type RequestAccess,
+  type RequestAccessReader,
+} from "./request-access.js";
+import {
+  getTrustedRemoteAddress,
+  type TrustedRemoteAddressReader,
+} from "./request-context.js";
 import type { ServerRuntimeConfig } from "./types.js";
 
 interface HostHeaderDeps {
   config: Pick<ServerRuntimeConfig, "appUrl" | "restrictHostHeaderToLoopback">;
+  db: DbConnection;
 }
 
 interface HostHeaderRequestContext {
@@ -80,12 +90,12 @@ function requestHostname(context: HostHeaderRequestContext): string | null {
   }
 }
 
-function appUrlHostname(appUrl: string | undefined): string | null {
-  if (appUrl === undefined) {
+function urlHostname(url: string | null | undefined): string | null {
+  if (url === null || url === undefined) {
     return null;
   }
   try {
-    return new URL(appUrl).hostname;
+    return new URL(url).hostname;
   } catch {
     return null;
   }
@@ -108,7 +118,8 @@ export function hostHeaderProblem(
   }
   if (
     isLoopbackHostname(hostname) ||
-    hostname === appUrlHostname(deps.config.appUrl)
+    hostname === urlHostname(deps.config.appUrl) ||
+    hostname === urlHostname(getAppSettings(deps.db).machineServerUrl)
   ) {
     return null;
   }
@@ -117,6 +128,29 @@ export function hostHeaderProblem(
     code: "misdirected_request",
     error: `Host "${hostname}" is not served by this loopback-only bb server`,
   };
+}
+
+export function isServerMachineRequest(
+  context: HostHeaderRequestContext &
+    RequestAccessReader &
+    TrustedRemoteAddressReader & { req: { url: string } },
+): boolean {
+  const access = getRequestAccess(context);
+  if (access.kind === "owner" && access.via === "local") {
+    return true;
+  }
+  const remoteAddress = getTrustedRemoteAddress(context);
+  if (remoteAddress === undefined || !isLoopbackAddress(remoteAddress)) {
+    return false;
+  }
+  if (!isLoopbackHostname(new URL(context.req.url).hostname)) {
+    return false;
+  }
+  if (context.req.header("host") === undefined) {
+    return true;
+  }
+  const hostname = requestHostname(context);
+  return hostname !== null && isLoopbackHostname(hostname);
 }
 
 function secretsMatch(presented: string, expected: string): boolean {
