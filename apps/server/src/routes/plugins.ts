@@ -13,6 +13,9 @@ import type {
 } from "@get-bb/plugin-sdk";
 import type { ServerRuntimeConfig } from "../types.js";
 import { ApiError } from "../errors.js";
+import { isBrowserSessionAccess } from "../api-auth.js";
+import { getAppSettings } from "@bb/db";
+import { isSignInEnforced } from "../services/access/require-sign-in.js";
 import {
   browserRequestProblem,
   type BrowserRequestProblem,
@@ -62,7 +65,10 @@ import {
 } from "@bb/server-contract";
 
 interface PluginRoutesDeps {
-  config: Pick<ServerRuntimeConfig, "serverPort" | "appUrl" | "devAppPort">;
+  config: Pick<
+    ServerRuntimeConfig,
+    "serverPort" | "appUrl" | "devAppPort" | "alwaysRequireSignIn"
+  >;
   db: import("@bb/db").DbConnection;
 }
 
@@ -779,6 +785,18 @@ export function registerPluginRoutes(
   });
 
   app.post("/plugins/:id/update", async (context) => {
+    if (
+      isSignInEnforced(deps) &&
+      !getAppSettings(deps.db).pluginUpdatesFromUi &&
+      isBrowserSessionAccess(getRequestAccess(context))
+    ) {
+      return context.json(
+        {
+          error: `Plugin updates are applied from the CLI after review: bb plugin update ${context.req.param("id")}`,
+        },
+        403,
+      );
+    }
     const json: unknown = await context.req.json().catch(() => null);
     const body = pluginApplyUpdateRequestSchema.safeParse(json);
     if (!body.success) {
