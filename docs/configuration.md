@@ -1435,6 +1435,17 @@ and keeps its old key). They apply the next time agent
 configuration is assembled. Disabling the plugin removes its introduction and
 skills.
 
+`pluginUpdatesFromUi` defaults to false, so the app does not apply plugin
+updates. The server rejects a `POST /api/v1/plugins/<id>/update` authenticated
+by a browser session cookie with 403 and the message "Plugin updates are
+applied from the CLI after review: bb plugin update <id>". Requests that
+carry the local token, a device token, or a machine key (`bb plugin update`,
+the SDK, agents) are unaffected. The Plugins page keeps showing that an update is available but
+replaces the Update and Retry actions with that hint, so each update goes
+through an agent session that reviews the change first. Turn the app actions
+back on with `bb settings general pluginUpdatesFromUi on`. The background
+update check is unchanged.
+
 ### Claude Code provider
 
 | Setting                      | Default | Effect                                                                                                                                                                                                                                                                |
