@@ -1,5 +1,14 @@
-import { useCallback, useMemo, useState } from "react";
-import type { ThreadStorageFileEntry } from "./thread-storage-tree";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  threadStorageAncestorPaths,
+  type ThreadStorageFileEntry,
+} from "./thread-storage-tree";
 
 const EMPTY_STORAGE_FILES: readonly ThreadStorageFileEntry[] = [];
 
@@ -14,6 +23,7 @@ interface UseThreadStorageBrowserArgs {
 export interface ThreadStorageBrowserController {
   expandedFolders: ReadonlySet<string>;
   toggleFolder: (chainPaths: readonly string[]) => void;
+  revealFolder: (folderPath: string) => void;
   foldersShowingAll: ReadonlySet<string>;
   showAllInFolder: (folderPath: string) => void;
   filteredFiles: readonly ThreadStorageFileEntry[];
@@ -63,6 +73,43 @@ export function toggleThreadStorageFolderChain(
   return next;
 }
 
+export function revealThreadStorageFolder(
+  expandedFolders: ReadonlySet<string>,
+  folderPath: string,
+): ReadonlySet<string> {
+  const paths = [...threadStorageAncestorPaths(folderPath), folderPath];
+  if (paths.every((path) => expandedFolders.has(path))) {
+    return expandedFolders;
+  }
+  return new Set([...expandedFolders, ...paths]);
+}
+
+interface ThreadStorageFolderRevealRequest {
+  folderPath: string;
+}
+
+const folderRevealRequests = new Map<
+  string,
+  ThreadStorageFolderRevealRequest
+>();
+const folderRevealListeners = new Set<() => void>();
+
+function subscribeFolderRevealRequests(listener: () => void): () => void {
+  folderRevealListeners.add(listener);
+  return () => {
+    folderRevealListeners.delete(listener);
+  };
+}
+
+export function requestThreadStorageFolderReveal(
+  threadId: string,
+  folderPath: string,
+): void {
+  if (folderPath.length === 0) return;
+  folderRevealRequests.set(threadId, { folderPath });
+  for (const listener of folderRevealListeners) listener();
+}
+
 export function filterThreadStorageFiles(
   files: readonly ThreadStorageFileEntry[],
   searchQuery: string,
@@ -99,6 +146,30 @@ export function useThreadStorageBrowser({
         : { ...current, expandedFolders };
     });
   }, []);
+  const revealFolder = useCallback((folderPath: string) => {
+    if (folderPath.length === 0) return;
+    setFolderState((current) => {
+      const expandedFolders = revealThreadStorageFolder(
+        current.expandedFolders,
+        folderPath,
+      );
+      return expandedFolders === current.expandedFolders
+        ? current
+        : { ...current, expandedFolders };
+    });
+  }, []);
+  const revealRequest = useSyncExternalStore(
+    subscribeFolderRevealRequests,
+    () => folderRevealRequests.get(threadId) ?? null,
+    () => null,
+  );
+  useEffect(() => {
+    if (revealRequest === null) return;
+    if (folderRevealRequests.get(threadId) === revealRequest) {
+      folderRevealRequests.delete(threadId);
+    }
+    revealFolder(revealRequest.folderPath);
+  }, [revealFolder, revealRequest, threadId]);
   const showAllInFolder = useCallback((folderPath: string) => {
     setFolderState((current) => ({
       ...current,
@@ -115,6 +186,7 @@ export function useThreadStorageBrowser({
   return {
     expandedFolders: syncedFolderState.expandedFolders,
     toggleFolder,
+    revealFolder,
     foldersShowingAll: syncedFolderState.foldersShowingAll,
     showAllInFolder,
     filteredFiles,
