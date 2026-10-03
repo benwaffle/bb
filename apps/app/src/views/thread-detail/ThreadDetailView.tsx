@@ -58,6 +58,7 @@ import { ThreadActionsMenu } from "@/components/thread/ThreadActionsMenu";
 import { Button } from "@bb/shared-ui/button";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { requestThreadStorageFolderReveal } from "@bb/shared-ui/use-thread-storage-browser";
 import { PluginThreadHeaderActions } from "@/components/plugin/PluginThreadHeaderActions";
 import { ThreadWorkspaceOpenButton } from "@/components/thread/ThreadWorkspaceOpenButton";
 import {
@@ -1005,6 +1006,17 @@ function ThreadDetailViewInternal(
         : { id: pickedWorktree.id, hostId: pickedWorktree.hostId },
     [pickedWorktree],
   );
+  const openThreadStorageFolder = useCallback(
+    (relativePath: string) => {
+      requestThreadStorageFolderReveal(threadId, relativePath);
+      openThreadInfo();
+    },
+    [openThreadInfo, threadId],
+  );
+  const threadStorageFilePaths = useMemo(
+    () => threadStorageFiles?.files.map((file) => file.path) ?? null,
+    [threadStorageFiles],
+  );
   const {
     openLink: openThreadLocalFileLink,
     openTargets: {
@@ -1020,7 +1032,9 @@ function ThreadDetailViewInternal(
   } = useThreadFileLinkOpener({
     environment,
     openFilePreview: openLiveFilePreview,
+    openThreadStorageDirectory: openThreadStorageFolder,
     threadId,
+    threadStorageFilePaths,
   });
   const handleOpenTimelineLocalFileLink = useCallback<
     typeof openThreadLocalFileLink
