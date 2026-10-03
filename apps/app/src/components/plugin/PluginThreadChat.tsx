@@ -199,7 +199,9 @@ function PluginThreadChatBody({
     environment,
     isHostless: thread?.environmentId === null,
     openFilePreview: navigation.openFilePreview,
+    openThreadStorageDirectory: null,
     threadId: thread?.id,
+    threadStorageFilePaths: null,
   }).openLink;
   const handleTimelineTitleAction = useThreadTimelineTitleActions({
     threadId,
