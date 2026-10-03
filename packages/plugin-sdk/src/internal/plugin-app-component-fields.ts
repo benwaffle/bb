@@ -63,6 +63,9 @@ export const PLUGIN_APP_COMPONENT_FIELDS: {
   experimentalSidebarFooterItems: ["component"],
   threadLists: ["component"],
   experimentalSidebarNavigations: ["component", "headerComponent"],
+  sidebarThreadGroups: [],
+  sidebarProjectDecorations: [],
+  sidebarThreadDecorations: [],
   threadHeaderActions: ["component"],
   threadContextItems: [
     "banner.summary",
