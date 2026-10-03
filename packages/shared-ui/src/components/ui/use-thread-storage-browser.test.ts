@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterThreadStorageFiles,
   initialThreadStorageFolderState,
+  revealThreadStorageFolder,
   syncThreadStorageFolderState,
   toggleThreadStorageFolderChain,
 } from "./use-thread-storage-browser";
@@ -45,5 +46,18 @@ describe("thread storage folder state", () => {
     const threadB = syncThreadStorageFolderState(threadA, "thr_b");
     expect(threadB.expandedFolders.size).toBe(0);
     expect(threadB.foldersShowingAll.size).toBe(0);
+  });
+});
+
+describe("revealThreadStorageFolder", () => {
+  it("opens a folder together with every folder above it", () => {
+    expect([
+      ...revealThreadStorageFolder(new Set(["docs"]), "qa/shots/after"),
+    ]).toEqual(["docs", "qa", "qa/shots", "qa/shots/after"]);
+  });
+
+  it("keeps the same set when the folder is already open", () => {
+    const expanded = new Set(["qa", "qa/shots"]);
+    expect(revealThreadStorageFolder(expanded, "qa/shots")).toBe(expanded);
   });
 });
