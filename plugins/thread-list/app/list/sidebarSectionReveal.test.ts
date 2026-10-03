@@ -31,6 +31,7 @@ it("reveals the custom section containing a selected chronological child", () =>
     effectivePinnedThreadIds: new Set(),
     organizationMode: "chronological",
     personalProjectId: null,
+    pluginGroupIdsByThreadId: new Map(),
   });
 
   expect([...threadIdsToExpand]).toEqual([root.id]);
