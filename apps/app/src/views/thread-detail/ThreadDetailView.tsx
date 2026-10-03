@@ -58,6 +58,7 @@ import { ThreadActionsMenu } from "@/components/thread/ThreadActionsMenu";
 import { Button } from "@bb/shared-ui/button";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { requestThreadStorageFolderReveal } from "@bb/shared-ui/use-thread-storage-browser";
 import { PluginThreadHeaderActions } from "@/components/plugin/PluginThreadHeaderActions";
 import { ThreadWorkspaceOpenButton } from "@/components/thread/ThreadWorkspaceOpenButton";
 import {
@@ -978,6 +979,17 @@ function ThreadDetailViewInternal(
     ],
   );
   const workspacePreviewRootPath = environment?.path ?? null;
+  const openThreadStorageFolder = useCallback(
+    (relativePath: string) => {
+      requestThreadStorageFolderReveal(threadId, relativePath);
+      openThreadInfo();
+    },
+    [openThreadInfo, threadId],
+  );
+  const threadStorageFilePaths = useMemo(
+    () => threadStorageFiles?.files.map((file) => file.path) ?? null,
+    [threadStorageFiles],
+  );
   const {
     openLink: handleOpenTimelineLocalFileLink,
     openTargets: {
@@ -993,7 +1005,9 @@ function ThreadDetailViewInternal(
   } = useThreadFileLinkOpener({
     environment,
     openFilePreview: openLiveFilePreview,
+    openThreadStorageDirectory: openThreadStorageFolder,
     threadId,
+    threadStorageFilePaths,
   });
   const handleOpenTimelineLink = useCallback<ThreadTimelineLinkHandler>(
     ({ href }) => openBrowserUrl(href),
@@ -1535,19 +1549,21 @@ function ThreadDetailViewInternal(
     }
   };
   const panelTabs: readonly SecondaryPanelRenderableTab[] =
-    syncedOrderedSecondaryFileTabs.map((tab): SecondaryPanelRenderableTab => ({
-      ...presentPanelTab(tab),
-      tab,
-      renderContent: () => renderSecondaryTabContent(tab),
-      onSelect:
-        tab.kind === "terminal"
-          ? () => terminals.select(tab.terminalId)
-          : () => handleActivateFileTab(tab.id),
-      onClose:
-        tab.kind === "terminal"
-          ? () => terminals.close(tab.terminalId)
-          : () => closeTab(tab.id),
-    }));
+    syncedOrderedSecondaryFileTabs.map(
+      (tab): SecondaryPanelRenderableTab => ({
+        ...presentPanelTab(tab),
+        tab,
+        renderContent: () => renderSecondaryTabContent(tab),
+        onSelect:
+          tab.kind === "terminal"
+            ? () => terminals.select(tab.terminalId)
+            : () => handleActivateFileTab(tab.id),
+        onClose:
+          tab.kind === "terminal"
+            ? () => terminals.close(tab.terminalId)
+            : () => closeTab(tab.id),
+      }),
+    );
   const threadDetailContent = (
     <MarkdownLocalFileContextMenuContext.Provider
       value={getLocalFileContextMenuItems}
