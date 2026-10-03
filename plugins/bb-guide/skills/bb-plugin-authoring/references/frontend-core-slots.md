@@ -309,6 +309,10 @@ Slot props contracts (versioned, additive-only):
   back to it. Pair with `bb.sdk.files` (rpc from your server) to load and
   CAS-save the content.
 
+### Sidebar thread list slots
+
+Slots that change bb's sidebar thread list are in sidebar-slots.md.
+
 ### The provider directory
 
 `experimental_useProviders()` returns `{ status, providers }` — every
