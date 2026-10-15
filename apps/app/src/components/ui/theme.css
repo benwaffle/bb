@@ -61,6 +61,8 @@
   /* GitHub's merged-PR purple — the one chromatic exception in the PR state
    * dots, matching the universal merged-PR color language. */
   --color-pr-merged: var(--pr-merged);
+  --animate-progress-ring: progress-ring 1s linear infinite;
+  --animate-progress-ring-slow: progress-ring 2s linear infinite;
   --color-brand-discord: var(--brand-discord);
   --color-diff-removed: var(--diff-removed);
   --color-border: var(--border);
@@ -1032,6 +1034,12 @@ body.sidebar-resizing [data-sidebar="panel"] {
     @apply min-w-10;
     flex: 1 1 0%;
     max-width: max-content;
+  }
+}
+
+@keyframes progress-ring {
+  to {
+    transform: rotate(360deg);
   }
 }
 
