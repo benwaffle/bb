@@ -91,7 +91,9 @@ Inspecting:
   `thread context` reads the latest stored context measurement without starting
   a provider request; `--json` prints `{ usage: ... }` (`null` when unavailable).
   Claude Code includes an estimated breakdown when available; other providers
-  report totals. When the provider reports the session's cumulative cost,
+  report totals. While a turn runs, `usage.snapshot` keeps the session's last
+  measured breakdown, so its `usedTokens`, printed on the `Captured:` line, can
+  trail the live total. When the provider reports the session's cumulative cost,
   `usage.cost` is `{ amount, currency }`. With the `compactExpiredCache`
   experiment on, `usage.compactionOfferAt` is when the provider's prompt cache
   for this context expires (Claude Code and Pi report cache lifetimes); after
