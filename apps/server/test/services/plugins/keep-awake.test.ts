@@ -67,7 +67,7 @@ describe("builtin Keep Awake plugin", () => {
         contributedEnv: [],
         pluginId: "keep-awake",
         method: "setEnabled",
-        input: { enabled: true },
+        input: { enabled: false },
       });
       const current = responder.requests[1].command;
       if (current.type !== "plugin.host.call")
@@ -82,7 +82,7 @@ describe("builtin Keep Awake plugin", () => {
       if (reloaded.type !== "plugin.host.call")
         throw new Error("Expected reconciliation after reload");
       expect(reloaded.generation).not.toBe(current.generation);
-      expect(reloaded.input).toEqual({ enabled: true });
+      expect(reloaded.input).toEqual({ enabled: false });
       await server.pluginService.setEnabled("keep-awake", false);
       expect(responder.requests[4].command).toMatchObject({
         type: "plugin.host.dispose",
@@ -93,7 +93,7 @@ describe("builtin Keep Awake plugin", () => {
         expect(responder.requests[5]?.command).toMatchObject({
           type: "plugin.host.call",
           method: "setEnabled",
-          input: { enabled: true },
+          input: { enabled: false },
         }),
       );
     } finally {
