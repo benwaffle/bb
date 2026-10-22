@@ -1,4 +1,8 @@
-import { definePlugin, type Context } from "@get-bb/plugin-sdk/next";
+import {
+  definePlugin,
+  type ChangeEvent,
+  type Context,
+} from "@get-bb/plugin-sdk/next";
 import { PluginCliError, cliCommand, defineCli } from "@get-bb/plugin-sdk";
 import * as v from "valibot";
 import {
@@ -12,6 +16,17 @@ import { keepAwakeHostContract } from "./contract.js";
 const RETRY_MIN_MS = 1_000;
 const RETRY_MAX_MS = 30_000;
 const CONFIGURATION_KEY = "configuration";
+const IDLE_RELEASE_DELAY_MS = 60_000;
+const ACTIVITY_CHANGE_KINDS: ReadonlySet<string> = new Set([
+  "thread-created",
+  "thread-deleted",
+  "status-changed",
+  "archived-changed",
+]);
+const BACKGROUND_COMMAND_TASK_TYPES: ReadonlySet<string> = new Set([
+  "local_bash",
+  "local_script",
+]);
 
 const JSON_OPTION = {
   type: "boolean",
@@ -43,8 +58,17 @@ function normalizeConfiguration(
   };
 }
 
-const inject = ["background", "cli", "hosts", "logger", "storage"] as const;
+const inject = [
+  "background",
+  "cli",
+  "hosts",
+  "logger",
+  "storage",
+  "threads",
+] as const;
 export default definePlugin({ inject, apply: keepAwakePlugin });
+
+type ThreadChangedEvent = ChangeEvent<"thread:changed">;
 
 async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
   const host = ctx.remote.host(keepAwakeHostContract);
@@ -59,6 +83,13 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
   let configuration: KeepAwakeConfiguration = storedConfiguration.success
     ? normalizeConfiguration(storedConfiguration.output)
     : { enabled: false, selection: { mode: "all" } };
+  let workRunning = false;
+  let holdingAwake = false;
+  let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+  const backgroundCommandThreadIds = new Set<string>();
+  const backgroundChecks = new Set<string>();
+  let activityRefresh: Promise<void> | null = null;
+  let activityRefreshQueued = false;
 
   function requestReconcile(): void {
     reconcileRequested = true;
@@ -68,6 +99,105 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
   function requestRetry(): void {
     retryRequested = true;
     wakeWaiter?.();
+  }
+
+  function clearReleaseTimer(): void {
+    if (releaseTimer === null) return;
+    clearTimeout(releaseTimer);
+    releaseTimer = null;
+  }
+
+  function setHoldingAwake(next: boolean): void {
+    if (holdingAwake === next) return;
+    holdingAwake = next;
+    requestReconcile();
+  }
+
+  function setWorkRunning(next: boolean): void {
+    workRunning = next;
+    if (next) {
+      clearReleaseTimer();
+      setHoldingAwake(true);
+      return;
+    }
+    if (!holdingAwake || releaseTimer !== null) return;
+    releaseTimer = setTimeout(() => {
+      releaseTimer = null;
+      if (!workRunning) setHoldingAwake(false);
+    }, IDLE_RELEASE_DELAY_MS);
+  }
+
+  async function checkBackgroundCommands(threadId: string): Promise<void> {
+    try {
+      const { backgroundTasks } = await ctx.threads.byId(threadId).tasks.list();
+      if (
+        backgroundTasks.some((task) =>
+          BACKGROUND_COMMAND_TASK_TYPES.has(task.taskType),
+        )
+      ) {
+        backgroundCommandThreadIds.add(threadId);
+      } else {
+        backgroundCommandThreadIds.delete(threadId);
+      }
+    } catch (error) {
+      backgroundCommandThreadIds.delete(threadId);
+      ctx.logger.warn(
+        `Could not read Keep Awake background commands for thread ${threadId}: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  async function refreshActivity(): Promise<void> {
+    const threadIds = [...backgroundChecks];
+    backgroundChecks.clear();
+    await Promise.all(threadIds.map(checkBackgroundCommands));
+    try {
+      const running = await ctx.threads.listRunning();
+      setWorkRunning(running.length > 0 || backgroundCommandThreadIds.size > 0);
+    } catch (error) {
+      ctx.logger.warn(
+        `Could not read Keep Awake thread activity: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  function requestActivityRefresh(): void {
+    if (activityRefresh !== null) {
+      activityRefreshQueued = true;
+      return;
+    }
+    activityRefresh = (async () => {
+      do {
+        activityRefreshQueued = false;
+        await refreshActivity();
+      } while (activityRefreshQueued);
+    })().finally(() => {
+      activityRefresh = null;
+    });
+  }
+
+  function onThreadChanged(event: ThreadChangedEvent): void {
+    const threadId = event.id;
+    const activity = event.metadata?.statusChange?.activity;
+    if (threadId !== undefined) {
+      if (event.changes.includes("thread-deleted")) {
+        backgroundCommandThreadIds.delete(threadId);
+      } else if (activity !== undefined) {
+        if (activity.activeBackgroundCommandCount > 0) {
+          backgroundCommandThreadIds.add(threadId);
+        } else {
+          backgroundCommandThreadIds.delete(threadId);
+        }
+      } else if (event.metadata?.backgroundActivityChanged === true) {
+        backgroundChecks.add(threadId);
+      }
+    }
+    if (
+      event.metadata?.backgroundActivityChanged === true ||
+      event.changes.some((change) => ACTIVITY_CHANGE_KINDS.has(change))
+    ) {
+      requestActivityRefresh();
+    }
   }
 
   async function readHostConfiguration() {
@@ -118,7 +248,7 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
       name: "keep-awake",
       summary: "Configure idle-sleep prevention",
       description:
-        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while bb runs.",
+        "Keep Awake keeps every selected macOS or Windows host from idle-sleeping while a thread runs or a background command is running, and releases it a minute after work stops.",
       commands: {
         status: cliCommand({
           summary: "Show whether Keep Awake is enabled and which hosts it uses",
@@ -126,12 +256,12 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
           run: (input) => ({
             exitCode: 0,
             stdout: input.options.json
-              ? JSON.stringify(configuration)
+              ? JSON.stringify({ ...configuration, holdingAwake })
               : `${configuration.enabled ? "Enabled" : "Disabled"}\nHosts: ${
                   configuration.selection.mode === "all"
                     ? "all"
                     : configuration.selection.hostIds.join(", ")
-                }`,
+                }\nHolding awake: ${holdingAwake ? "yes" : "no"}`,
           }),
         }),
         enable: cliCommand({
@@ -213,6 +343,7 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
   async function reconcile(signal: AbortSignal): Promise<ReconcileOutcome> {
     try {
       const desiredConfiguration = configuration;
+      const desiredAwake = holdingAwake;
       const availableHosts = await ctx.hosts.list({ signal });
       const selectedHostIds = new Set(
         desiredConfiguration.selection.mode === "selected"
@@ -225,6 +356,7 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
           .map(async (availableHost): Promise<ReconcileOutcome> => {
             const desired =
               desiredConfiguration.enabled &&
+              desiredAwake &&
               (desiredConfiguration.selection.mode === "all" ||
                 selectedHostIds.has(availableHost.id));
             try {
@@ -303,12 +435,14 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
   ctx.background.service("desired-state-reconciler", async (run) => {
     const { signal } = run;
     run.effect(() => () => {
+      clearReleaseTimer();
       wakeWaiter?.();
       wakeWaiter = null;
     });
     run.effect(() =>
       ctx.on("host/changed", (event) => {
         publication.refresh("getConfiguration");
+        if (event.type === "reconnected") requestActivityRefresh();
         if (
           event.type === "reconnected" ||
           event.changes.includes("host-connected")
@@ -316,6 +450,9 @@ async function keepAwakePlugin(ctx: Context<typeof inject>): Promise<void> {
           requestReconcile();
       }),
     );
+    run.effect(() => ctx.on("thread/changed", onThreadChanged));
+    requestActivityRefresh();
+    await activityRefresh;
     let retryMs = RETRY_MIN_MS;
     while (!signal.aborted) {
       reconcileRequested = false;
