@@ -75,6 +75,11 @@
     "icon": "GitPullRequest"
   },
   {
+    "id": "bb--inbox",
+    "name": "Inbox",
+    "icon": "ListTodo"
+  },
+  {
     "id": "inline-vis",
     "name": "Inline visualizations",
     "icon": "AppWindow"
