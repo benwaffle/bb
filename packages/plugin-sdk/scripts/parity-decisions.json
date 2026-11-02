@@ -4832,5 +4832,27 @@
       "value ./provider-bridge#threadToolCallBackgroundParamsSchema",
       "value ./provider-bridge#threadToolCallBackgroundResultSchema"
     ]
+  },
+  {
+    "area": "Fork: app commands and the leader key",
+    "disposition": "review",
+    "availability": "unmapped",
+    "note": "Fork-only API carried by benwaffle/bb, not in upstream bb. Keep it on V1 until the fork either upstreams it or maps it to a Next service.",
+    "entries": [
+      "member .#ExperimentalAppCommands.execute",
+      "member .#ExperimentalAppCommands.list",
+      "member .#PluginSdkApp.experimental_useAppCommands",
+      "member .#PluginSdkApp.experimental_useLeaderKeyCommand",
+      "member ./app#ExperimentalAppCommands.execute",
+      "member ./app#ExperimentalAppCommands.list",
+      "member ./app#PluginSdkApp.experimental_useAppCommands",
+      "member ./app#PluginSdkApp.experimental_useLeaderKeyCommand",
+      "type .#ExperimentalAppCommandInfo",
+      "type .#ExperimentalAppCommands",
+      "type ./app#ExperimentalAppCommandInfo",
+      "type ./app#ExperimentalAppCommands",
+      "value ./app#experimental_useAppCommands",
+      "value ./app#experimental_useLeaderKeyCommand"
+    ]
   }
 ]

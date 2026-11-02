@@ -106,7 +106,7 @@ export function CommandPaletteDialog({
       ...buildAppCommandActions({
         target,
         isCommandAvailable: runner.isCommandAvailable,
-        dispatch: runner.dispatch,
+        dispatch: runner.execute,
         shortcuts,
       }),
       ...[
@@ -137,6 +137,7 @@ export function CommandPaletteDialog({
       projectId,
       pluginShortcuts,
       runner.dispatch,
+      runner.execute,
       runner.isCommandAvailable,
       shortcuts,
       threadId,

@@ -125,20 +125,29 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
       ),
     [appPluginCommands],
   );
-  useIndexedAppCommandHandlers(appPluginCommandIds, (index) => {
+  const buildPluginCommandAction = (index: number) => {
     const slot = appPluginCommands[index];
-    if (!slot) return false;
-    const action = buildFocusedSurfacePaletteActions({
+    if (!slot) return undefined;
+    return buildFocusedSurfacePaletteActions({
       slots: [slot],
       threadId,
       projectId,
       bind: bindPluginActionContext,
       host: navigationHost,
     })[0];
-    if (!action) return false;
-    action.run();
-    return true;
-  });
+  };
+  useIndexedAppCommandHandlers(
+    appPluginCommandIds,
+    (index) => {
+      const action = buildPluginCommandAction(index);
+      if (!action) return false;
+      action.run();
+      return true;
+    },
+    0,
+    true,
+    (index) => buildPluginCommandAction(index) !== undefined,
+  );
 
   return (
     <CommandPaletteDialog
