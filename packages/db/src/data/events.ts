@@ -2779,6 +2779,21 @@ export function listStoredTurnRejectedRowsByClientRequestIds(
     .all();
 }
 
+const prepareTurnStartedRowsByTurnIdsUpToSequence = (db: DbQueryConnection) =>
+  db
+    .select(storedEventRowSqlFields(null))
+    .from(sql`${events} INDEXED BY events_thread_turn_type_item_sequence_idx`)
+    .where(
+      and(
+        eq(events.threadId, placeholder("threadId")),
+        eq(events.type, "turn/started"),
+        sql`${events.turnId} IN (SELECT value FROM json_each(${placeholder("turnIds")}))`,
+        lte(events.sequence, placeholder("sequenceCutoff")),
+      ),
+    )
+    .orderBy(events.sequence)
+    .prepare();
+
 export function listStoredTurnStartedRowsByTurnIdsUpToSequence(
   db: DbConnection,
   args: ListStoredTurnStartedRowsByTurnIdsUpToSequenceArgs,
@@ -2787,19 +2802,14 @@ export function listStoredTurnStartedRowsByTurnIdsUpToSequence(
     return [];
   }
 
-  return db
-    .select(storedEventRowSqlFields(null))
-    .from(sql`${events} INDEXED BY events_thread_turn_type_item_sequence_idx`)
-    .where(
-      and(
-        eq(events.threadId, args.threadId),
-        eq(events.type, "turn/started"),
-        inArray(events.turnId, [...args.turnIds]),
-        lte(events.sequence, args.sequenceCutoff),
-      ),
-    )
-    .orderBy(events.sequence)
-    .all();
+  return prepareCachedQuery(
+    db,
+    prepareTurnStartedRowsByTurnIdsUpToSequence,
+  ).all({
+    threadId: args.threadId,
+    turnIds: JSON.stringify(args.turnIds),
+    sequenceCutoff: args.sequenceCutoff,
+  });
 }
 
 export function listStoredTurnCompletedRowsByTurnIds(
