@@ -5,6 +5,7 @@ import {
   loadFixture,
   turnScope,
 } from "./delta-test-harness.js";
+import { resolveClaudeModelContextWindowHint } from "./sdk-extraction.js";
 
 describe("claude usage and fixture translation (delta path)", () => {
   it.each([
@@ -584,4 +585,13 @@ describe("claude usage and fixture translation (delta path)", () => {
       }),
     );
   });
+});
+
+describe("resolveClaudeModelContextWindowHint", () => {
+  it.each(["claude-fable-5-2", "claude-mythos-5-2"])(
+    "treats %s as a 1M-context model",
+    (model) => {
+      expect(resolveClaudeModelContextWindowHint(model)).toBe(1_000_000);
+    },
+  );
 });
