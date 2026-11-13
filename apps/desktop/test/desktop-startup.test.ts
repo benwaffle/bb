@@ -27,6 +27,7 @@ vi.mock("electron", () => ({
     requestSingleInstanceLock: () => true,
     setAboutPanelOptions() {},
     setAppUserModelId() {},
+    commandLine: { appendSwitch() {} },
     setName() {},
     whenReady: mocks.whenReady,
   },
