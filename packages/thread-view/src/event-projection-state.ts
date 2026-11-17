@@ -139,11 +139,19 @@ function interruptPendingToolMessage(
   message: EventProjectionMessage,
   stillRunningCallIds: ReadonlySet<string>,
   completedAt: number | null,
+  preserveBackgroundDelegations: boolean,
 ): void {
   switch (message.kind) {
     case "command":
     case "tool-call":
     case "delegation":
+      if (
+        preserveBackgroundDelegations &&
+        message.kind === "delegation" &&
+        message.background
+      ) {
+        break;
+      }
       if (
         message.status === "pending" &&
         !stillRunningCallIds.has(message.callId)
@@ -287,6 +295,7 @@ export function finalizeProjectionState({
       message,
       stillRunningCallIds,
       finalization?.completedAt ?? state.threadInterruptedAt,
+      finalization === null,
     );
     if (finalization) {
       finalizePendingMessageForInterruptedTurn(message, finalization);
