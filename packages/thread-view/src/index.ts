@@ -66,6 +66,7 @@ export {
   createTimelineViewRowsCache,
   endsInRollUpStep,
   trailingRollUpReasoningRow,
+  isRunningBackgroundDelegationRow,
 } from "./timeline-view.js";
 export type {
   BuildTimelineViewRowsOptions,
