@@ -583,7 +583,7 @@ Returns: `{ command: "thread.rename" | "thread.archive" | "palette.open" | "thre
 }
 ```
 
-Returns: `{ [x: string]: { [x: string]: unknown; status: "ok"; accountEmail: string | null; planLabel: string | null; windows: { [x: string]: unknown; label: string; usedPercent: number; resetsAt: string | null; cost?: { usedUsdCents: number; limitUsdCents: number; } | undefined; }[]; } | { [x: string]: unkn…`
+Returns: `{ [x: string]: { [x: string]: unknown; status: "ok"; accountEmail: string | null; planLabel: string | null; windows: { [x: string]: unknown; label: string; usedPercent: number; resetsAt: string | null; cost?: { usedUsdCents: number; limitUsdCents: number; } | undefined; }[]; credits?: { currency: s…`
 
 ## system.version
 
