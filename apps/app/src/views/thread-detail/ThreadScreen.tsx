@@ -36,6 +36,7 @@ import {
   useThreadTimelineController,
 } from "@/components/thread/timeline";
 import type { HostConnectionNotice } from "@/components/thread/timeline/ThreadTimelineSurface";
+import type { ThreadTimelineBackgroundCommandHandler } from "@/components/thread/timeline/types";
 import { ThreadTimelinePanelLoadingSkeleton } from "@/components/thread/timeline/ThreadChatLoading";
 import { PluginThreadRail } from "@/components/plugin/PluginThreadRail";
 import { collectConversationRows } from "@/lib/conversation-outline";
@@ -106,6 +107,7 @@ export interface ThreadScreenTimelineHost {
   environmentHostName: string | null;
   leadingContent: ReactNode;
   messageActionSurface: ExperimentalMessageActionSurface;
+  onBackgroundCommand: ThreadTimelineBackgroundCommandHandler | null;
   onTitleAction: TimelineTitleActionResolver | null;
   unreadDividerAutoScroll: boolean;
   unreadDividerPlacement: ThreadTimelineUnreadDividerPlacement | null;
@@ -608,6 +610,7 @@ export function ThreadScreen({
           }
           leadingContent={timelineHost.leadingContent}
           instanceMessageActions={timelineHost.instanceMessageActions}
+          onBackgroundCommand={timelineHost.onBackgroundCommand ?? undefined}
           onEditMessage={handleEditSentMessage}
           inlineMessageEditor={inlineMessageEditor}
           onLoadOlderRows={timeline.loadOlderTimelineRows}
