@@ -4723,5 +4723,16 @@
       "type .#ExperimentalComposerPushToTalk",
       "type ./app#ExperimentalComposerPushToTalk"
     ]
+  },
+  {
+    "area": "Fork: background command list",
+    "disposition": "review",
+    "availability": "unmapped",
+    "note": "Fork-only API carried by benwaffle/bb, not in upstream bb. Keep it on V1 until the fork either upstreams it or maps it to a Next service.",
+    "entries": [
+      "member .#PluginBoundThreadsArea.backgroundCommands",
+      "member ./app#PluginBoundThreadsArea.backgroundCommands",
+      "method bb.sdk.threads.backgroundCommands"
+    ]
   }
 ]
