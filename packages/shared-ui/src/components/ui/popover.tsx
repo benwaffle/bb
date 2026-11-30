@@ -2,6 +2,7 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "../../lib/utils";
+import { OVERLAY_MOTION } from "./motion.js";
 import { usePortalScopeProps } from "../../lib/portal-scope";
 import {
   type ResponsiveOverlayContextValue,
@@ -194,8 +195,9 @@ const PopoverContent = React.forwardRef<
             if (!isPointerCoarse) onOpenAutoFocus?.(event);
           }}
           className={cn(
-            "z-50 w-96 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            "z-50 w-96 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none",
             DESKTOP_POPOVER_SCROLL_CLASS,
+            OVERLAY_MOTION,
             className,
           )}
           {...props}
