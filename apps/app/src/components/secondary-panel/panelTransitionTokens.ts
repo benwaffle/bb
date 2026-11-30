@@ -15,7 +15,7 @@ export function usePanelCollapseTransitionsReadyContext(): boolean {
 export function getPanelCollapseTransitionClass(
   transitionsReady: boolean,
 ): string {
-  const duration = transitionsReady ? "duration-[220ms]" : "duration-0";
+  const duration = transitionsReady ? "duration-[160ms]" : "duration-0";
   return `${duration} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none`;
 }
 
