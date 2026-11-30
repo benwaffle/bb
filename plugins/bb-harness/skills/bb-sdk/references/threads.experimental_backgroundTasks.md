@@ -16,7 +16,7 @@ Running background tasks, with the timeline item id of each.
 }
 ```
 
-Returns: `{ backgroundTasks: { itemId: string; taskType: string; description: string; taskStatus: "completed" | "failed" | "pending" | "running" | "stopped" | "paused" | "killed"; stoppable: boolean; }[]; }`
+Returns: `{ backgroundTasks: { itemId: string; taskType: string; description: string; taskStatus: "completed" | "failed" | "pending" | "running" | "stopped" | "paused" | "killed"; stoppable: boolean; command: string | null; output: string | null; }[]; }`
 
 ## threads.experimental_backgroundTasks.stop
 
