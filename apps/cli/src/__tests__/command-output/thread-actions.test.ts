@@ -382,6 +382,30 @@ describe("bb thread action command output", () => {
     );
   });
 
+  it("bb thread background move posts the call id to the command background route", async () => {
+    const backgroundPost = vi.fn(async () => ({
+      ok: true,
+      progress: "complete",
+    }));
+    stubServerApi({
+      "v1.threads.:id.commands.:callId.background.$post": backgroundPost,
+    });
+
+    await runCommand(
+      ["thread", "background", "move", "toolu_bash_1", "thread-bg"],
+      register,
+    );
+
+    expect(backgroundPost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        param: { id: "thread-bg", callId: "toolu_bash_1" },
+      }),
+    );
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Moved command toolu_bash_1 to the background in thread thread-bg",
+    );
+  });
+
   it("bb thread stop reports a stop that is still in progress and exits 0", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(async () => ({

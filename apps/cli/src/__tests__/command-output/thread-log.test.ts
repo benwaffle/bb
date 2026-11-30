@@ -61,6 +61,7 @@ describe("bb thread log command output", () => {
           exitCode: null,
           completedAt: null,
           approvalStatus: "waiting_for_approval",
+          backgroundable: false,
           activityIntents: [],
         },
         {

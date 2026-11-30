@@ -612,6 +612,16 @@ content.
    and settles the item through its normal notification (`taskStatus:
    "stopped"`); the request does not settle it. Omit the flag when the
    provider has no per-task stop, and core hides the Stop control.
+7. A running `command` item the provider can move from the foreground to the
+   background carries `backgroundable: true` on its open shape. The server
+   then may route `thread/toolCall/background {threadId, providerThreadId,
+   providerItemId}` for it, and for no other item, so the flag is the
+   capability; there is no handshake field. The bridge answers
+   `{backgrounded}`: `true` once the provider moved the call, `false` when the
+   call already finished or was never in the foreground. The command item then
+   completes with the provider's tool result, and the work continues as a
+   `backgroundTask`. Omit the flag when the provider cannot move a running
+   call, and core hides the Background action.
 
 ## Ordering guarantees
 

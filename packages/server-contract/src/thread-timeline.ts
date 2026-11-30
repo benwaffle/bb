@@ -295,6 +295,7 @@ export const timelineCommandWorkRowSchema = timelineWorkRowBaseSchema.extend({
   exitCode: z.number().nullable(),
   completedAt: z.number().nullable(),
   approvalStatus: timelineApprovalStatusSchema,
+  backgroundable: z.boolean(),
   activityIntents: z.array(timelineActivityIntentSchema),
   ...timelineRowPresentationField,
   ...timelineContentDeferredField,

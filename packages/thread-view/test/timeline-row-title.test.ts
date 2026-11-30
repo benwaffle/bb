@@ -80,6 +80,7 @@ function commandRow(): TimelineCommandWorkRow {
     exitCode: 0,
     completedAt: 2_101,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }

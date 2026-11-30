@@ -83,6 +83,7 @@ function commandRow(args: TimelineTestRowArgs): TimelineCommandWorkRow {
     exitCode: 0,
     completedAt: args.sequence,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }

@@ -225,6 +225,13 @@ export class SdkSession {
     this.options.model = model;
   }
 
+  async backgroundToolCall(toolUseId: string): Promise<boolean> {
+    if (!this.query) {
+      return false;
+    }
+    return this.query.backgroundTasks(toolUseId);
+  }
+
   async applyMutableSettings(args: {
     effort: ClaudeSdkReasoningEffort | undefined;
     settings: ClaudeMutableFlagSettings;

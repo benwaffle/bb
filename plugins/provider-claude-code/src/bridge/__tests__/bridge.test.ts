@@ -111,6 +111,7 @@ interface ControlledClaudeQuery {
   setModel: ReturnType<typeof vi.fn>;
   setPermissionMode: ReturnType<typeof vi.fn>;
   stopTask: ReturnType<typeof vi.fn>;
+  backgroundTasks: ReturnType<typeof vi.fn>;
   supportedCommands: ReturnType<typeof vi.fn>;
   [Symbol.asyncIterator](): AsyncIterator<SDKMessage>;
 }
@@ -332,6 +333,7 @@ function createControlledClaudeQuery(): ControlledClaudeQuery {
     setModel: vi.fn().mockResolvedValue(undefined),
     setPermissionMode: vi.fn().mockResolvedValue(undefined),
     stopTask: vi.fn().mockResolvedValue(undefined),
+    backgroundTasks: vi.fn().mockResolvedValue(false),
     supportedCommands: vi.fn().mockResolvedValue([]),
     [Symbol.asyncIterator]() {
       return iterator;
@@ -6240,6 +6242,110 @@ describe("bridge", () => {
     } finally {
       bridge.restore();
     }
+  });
+
+  describe("moving a foreground command to the background", () => {
+    const toolUseId = "000000000101";
+
+    async function startCommandTurn(threadId: string) {
+      const bridge = createBridgeJsonRpcTestHarness(handleLine);
+      const queries: ControlledClaudeQuery[] = [];
+      queryMock.mockImplementation(() => {
+        const query = createControlledClaudeQuery();
+        queries.push(query);
+        return query;
+      });
+      bridge.sendRequest(1, "thread/start", {
+        threadId,
+        cwd: "/tmp/worktree",
+        instructionMode: "append",
+        options: canonicalOptions({}),
+      });
+      const providerThreadId = getProviderThreadIdFromResult(
+        await bridge.waitForResponse(1),
+      );
+      bridge.sendRequest(
+        2,
+        "turn/start",
+        canonicalTurnParams({
+          threadId,
+          providerThreadId,
+          input: [{ type: "text", text: "Run the slow build" }],
+        }),
+      );
+      await readNextPrompt(getLatestQueryCall());
+      await bridge.waitForResponse(2);
+      queries[0]?.emit(
+        createAssistantToolUseMessage({
+          parentToolUseId: null,
+          toolInput: { command: "pnpm build" },
+          toolName: "Bash",
+          toolUseId,
+        }),
+      );
+      await bridge.flushWork();
+      return { bridge, providerThreadId, query: queries[0]! };
+    }
+
+    it("keeps asking until the Claude CLI registers the running command", async () => {
+      const threadId = "thread-background-before-registration";
+      const { bridge, providerThreadId, query } =
+        await startCommandTurn(threadId);
+      try {
+        query.backgroundTasks
+          .mockResolvedValueOnce(false)
+          .mockResolvedValueOnce(false)
+          .mockResolvedValueOnce(true);
+
+        bridge.sendRequest(3, "thread/toolCall/background", {
+          threadId,
+          providerThreadId,
+          providerItemId: toolUseId,
+        });
+
+        expect(await bridge.waitForResponse(3)).toMatchObject({
+          result: { backgrounded: true },
+        });
+        expect(query.backgroundTasks).toHaveBeenCalledTimes(3);
+        expect(query.backgroundTasks).toHaveBeenCalledWith(toolUseId);
+      } finally {
+        bridge.restore();
+      }
+    });
+
+    it("answers false without waiting once the command has finished", async () => {
+      const threadId = "thread-background-after-result";
+      const { bridge, providerThreadId, query } =
+        await startCommandTurn(threadId);
+      try {
+        query.emit({
+          type: "user",
+          message: {
+            role: "user",
+            content: [
+              { type: "tool_result", tool_use_id: toolUseId, content: "built" },
+            ],
+          },
+          parent_tool_use_id: null,
+          uuid: "00000000-0000-4000-8000-000000000102",
+          session_id: providerThreadId,
+        });
+        await bridge.flushWork();
+
+        bridge.sendRequest(3, "thread/toolCall/background", {
+          threadId,
+          providerThreadId,
+          providerItemId: toolUseId,
+        });
+
+        expect(await bridge.waitForResponse(3)).toMatchObject({
+          result: { backgrounded: false },
+        });
+        expect(query.backgroundTasks).toHaveBeenCalledTimes(1);
+      } finally {
+        bridge.restore();
+      }
+    });
   });
 
   it("stops one background command through the Claude SDK", async () => {

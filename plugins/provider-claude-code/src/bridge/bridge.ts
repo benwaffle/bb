@@ -98,6 +98,7 @@ import {
   decodeClaudeCodeJsonRpcRequest,
   type ClaudeCodeJsonRpcRequest,
   type ThreadBackgroundTaskStopParams,
+  type ThreadToolCallBackgroundParams,
   type ThreadForkParams,
   type ThreadResumeParams,
   type ThreadStartParams,
@@ -291,6 +292,7 @@ interface ThreadSession {
   translator: ClaudeDeltaTranslator;
   checkMcpServerStatusAfterTurn: boolean;
   backgroundCommandOutputPoll: ReturnType<typeof setInterval> | null;
+  openToolUseIds: Set<string>;
   pendingInteractiveRequests: Map<string | number, PendingInteractiveRequest>;
   permissionEscalationByAgentId: Map<string, PermissionEscalation | null>;
   permissionEscalationByPromptId: Map<string, PermissionEscalation | null>;
@@ -1266,6 +1268,7 @@ function createThreadSession(attachment: ThreadAttachment): ThreadSession {
     translator,
     checkMcpServerStatusAfterTurn: false,
     backgroundCommandOutputPoll: null,
+    openToolUseIds: new Set(),
     pendingInteractiveRequests: new Map(),
     permissionEscalationByAgentId: new Map(),
     permissionEscalationByPromptId: new Map(),
@@ -1335,6 +1338,32 @@ function resolvePermissionEscalationForWork(
   return promptPermissionEscalation === undefined
     ? threadSession.attachment.permissionEscalation
     : promptPermissionEscalation;
+}
+
+function trackOpenToolUses(
+  threadSession: ThreadSession,
+  message: SDKMessage,
+): void {
+  if (message.type === "result") {
+    threadSession.openToolUseIds.clear();
+    return;
+  }
+  if (message.type === "assistant") {
+    for (const content of message.message.content) {
+      if (content.type === "tool_use") {
+        threadSession.openToolUseIds.add(content.id);
+      }
+    }
+    return;
+  }
+  if (message.type !== "user" || typeof message.message.content === "string") {
+    return;
+  }
+  for (const content of message.message.content) {
+    if (content.type === "tool_result") {
+      threadSession.openToolUseIds.delete(content.tool_use_id);
+    }
+  }
 }
 
 function trackSdkAssistantPermissionEscalation(
@@ -1762,6 +1791,7 @@ function createOnSdkMessage(
       };
     }
     trackSdkAssistantPermissionEscalation(threadSession, message);
+    trackOpenToolUses(threadSession, message);
     emitForSession(threadSession, args.threadIdRef.current, "sdk/message", {
       threadId: args.threadIdRef.current,
       message,
@@ -2805,6 +2835,9 @@ async function handleRequest(request: ClaudeCodeJsonRpcRequest): Promise<void> {
     case "thread/backgroundTask/stop":
       await handleBackgroundTaskStop(request.id, request.params);
       break;
+    case "thread/toolCall/background":
+      await handleToolCallBackground(request.id, request.params);
+      break;
     case "skills/configure":
       configuredSkillRoots = request.params.roots;
       sendResult(request.id, { ok: true });
@@ -3189,6 +3222,54 @@ async function handleThreadStop(
     );
   }
   sendResult(id, await closeThreadForStop(params.threadId));
+}
+
+const TOOL_CALL_BACKGROUND_RETRY_MS = 250;
+const TOOL_CALL_BACKGROUND_DEADLINE_MS = 15_000;
+
+async function backgroundOpenToolCall(
+  threadSession: ThreadSession,
+  toolUseId: string,
+): Promise<boolean> {
+  const deadline = Date.now() + TOOL_CALL_BACKGROUND_DEADLINE_MS;
+  for (;;) {
+    if (await threadSession.session.backgroundToolCall(toolUseId)) {
+      return true;
+    }
+    if (
+      threadSession.closing ||
+      !threadSession.openToolUseIds.has(toolUseId) ||
+      Date.now() >= deadline
+    ) {
+      return false;
+    }
+    await new Promise((resolve) =>
+      setTimeout(resolve, TOOL_CALL_BACKGROUND_RETRY_MS),
+    );
+  }
+}
+
+async function handleToolCallBackground(
+  id: string | number,
+  params: ThreadToolCallBackgroundParams,
+): Promise<void> {
+  const threadSession = threadAttachments.get(params.threadId)?.residentSession;
+  if (!threadSession || threadSession.closing) {
+    sendResult(id, { backgrounded: false });
+    return;
+  }
+  const backgrounded = await backgroundOpenToolCall(
+    threadSession,
+    params.providerItemId,
+  ).catch((error: unknown) => {
+    logBridgeError(
+      `could not move tool call ${params.providerItemId} to the background: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+    return false;
+  });
+  sendResult(id, { backgrounded });
 }
 
 async function handleBackgroundTaskStop(
