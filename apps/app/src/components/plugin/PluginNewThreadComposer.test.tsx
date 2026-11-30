@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Provider } from "jotai";
+import { createStore, Provider } from "jotai";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   defaultAppSettings,
@@ -58,6 +58,7 @@ import {
 } from "@/lib/plugin-slots";
 import { encodeReuseValue } from "@/components/pickers/environment-picker-value";
 import {
+  selectRootComposeProject,
   useRootComposeReuseEnvironment,
   useSetRootComposeProjectId,
 } from "@/lib/root-compose-selection";
@@ -134,7 +135,10 @@ const mocks = vi.hoisted(() => ({
   openCreateDialogThen: vi.fn(),
 }));
 
+let composeStore = createStore();
+
 beforeEach(() => {
+  composeStore = createStore();
   vi.mocked(sdk.environments.get).mockReset();
 });
 
@@ -807,7 +811,7 @@ describe("PluginNewThreadComposer seeding", () => {
 
   function newThreadElement(projectId: string) {
     return (
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <NewThreadComposer
             projectId={projectId}
@@ -828,7 +832,7 @@ describe("PluginNewThreadComposer seeding", () => {
   it("re-renders neither the composer surface nor the prompt box while typing", () => {
     const surfaceStates: NewThreadComposerState[] = [];
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <NewThreadComposer
             projectId="proj_1"
@@ -870,7 +874,7 @@ describe("PluginNewThreadComposer seeding", () => {
 
   it("forwards a requested mention menu placement to the prompt box", () => {
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <NewThreadComposer
             projectId="proj_1"
@@ -1566,31 +1570,28 @@ describe("PluginNewThreadComposer seeding", () => {
     });
   });
 
-  it("starts an unseeded composer on the remembered New thread project, as bb's New thread does", async () => {
+  it("starts an unseeded composer with no project even after New thread picked one, as bb's New thread does", async () => {
     function PickInNewThread() {
       const setRootComposeProjectId = useSetRootComposeProjectId();
       useLayoutEffect(() => setRootComposeProjectId("proj_1"));
       return null;
     }
-    const submitted: NewThreadRequest[] = [];
     const composer = (
       <PluginNewThreadComposer
         draftKey="unseeded-project"
         initialPrompt="hello"
-        onSubmit={(request) => {
-          submitted.push(request);
-        }}
+        onSubmit={() => {}}
       />
     );
     const view = render(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <PickInNewThread />
         </MemoryRouter>
       </Provider>,
     );
     view.rerender(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <PickInNewThread />
           {composer}
@@ -1599,13 +1600,8 @@ describe("PluginNewThreadComposer seeding", () => {
     );
 
     await waitFor(() => {
-      expect(latestPromptBoxProps().project.value).toBe("proj_1");
-      expect(latestPromptBoxProps().disabled).toBe(false);
+      expect(latestPromptBoxProps().project.value).toBeNull();
     });
-    await submit();
-
-    expect(submitted).toHaveLength(1);
-    expect(submitted[0]?.projectId).toBe("proj_1");
   });
 
   it("keeps project defaults when no seed props are passed", async () => {
@@ -1645,7 +1641,7 @@ describe("PluginNewThreadComposer seeding", () => {
 
   it("does not clear the root reuse selection after a plugin submission", async () => {
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <RootReuseProbe />
           <PluginNewThreadComposer
@@ -1692,7 +1688,7 @@ describe("PluginNewThreadComposer seeding", () => {
     ];
     const submitted: NewThreadRequest[] = [];
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <NewThreadComposer
             projectId="proj_1"
@@ -1740,13 +1736,13 @@ describe("PluginNewThreadComposer seeding", () => {
         },
       ],
     });
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       { initialEntries: ["/"] },
     );
     const view = render(
-      <Provider>
+      <Provider store={composeStore}>
         <RouterProvider router={router} />
       </Provider>,
     );
@@ -1822,13 +1818,13 @@ describe("PluginNewThreadComposer seeding", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       { initialEntries: ["/"] },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>
@@ -1847,7 +1843,7 @@ describe("PluginNewThreadComposer seeding", () => {
 
   it("applies a plugin machine target after the root composer loads", async () => {
     mocks.sidebarNavigationSettled = false;
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       {
@@ -1860,7 +1856,7 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     );
     const element = () => (
-      <Provider>
+      <Provider store={composeStore}>
         <RouterProvider router={router} />
       </Provider>
     );
@@ -1906,7 +1902,7 @@ describe("PluginNewThreadComposer seeding", () => {
         environmentProviderId: "git-worktree",
       }),
     ];
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       {
@@ -1922,7 +1918,7 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <RouterProvider router={router} />
       </Provider>,
     );
@@ -1943,7 +1939,7 @@ describe("PluginNewThreadComposer seeding", () => {
         hostId: "host_1",
       }),
     );
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       {
@@ -1953,7 +1949,7 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <RouterProvider router={router} />
       </Provider>,
     );
@@ -1988,7 +1984,7 @@ describe("PluginNewThreadComposer seeding", () => {
           status,
         }),
       );
-      window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+      selectRootComposeProject(composeStore, "proj_1");
       window.sessionStorage.setItem(
         "bb.root-compose.reuse-environment",
         encodeReuseValue("env_existing"),
@@ -1998,7 +1994,7 @@ describe("PluginNewThreadComposer seeding", () => {
         { initialEntries: ["/"] },
       );
       render(
-        <Provider>
+        <Provider store={composeStore}>
           <RouterProvider router={router} />
         </Provider>,
       );
@@ -2037,7 +2033,7 @@ describe("PluginNewThreadComposer seeding", () => {
         },
       }),
     );
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -2045,7 +2041,7 @@ describe("PluginNewThreadComposer seeding", () => {
       { path: "/", element: <PanedRootComposeView /> },
     ]);
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>
@@ -2077,7 +2073,7 @@ describe("PluginNewThreadComposer seeding", () => {
       submitted.push(request);
     };
     const element = () => (
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <NewThreadComposer
             projectId="proj_1"
@@ -2136,13 +2132,13 @@ describe("PluginNewThreadComposer seeding", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
       { initialEntries: ["/"] },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>
@@ -2153,111 +2149,11 @@ describe("PluginNewThreadComposer seeding", () => {
     expect(mocks.promptHistoryQueryOptions.at(-1)?.enabled).toBe(true);
   });
 
-  it.each(["proj_other_tab", PERSONAL_PROJECT_ID])(
-    "ignores another tab selecting %s",
-    async (remoteProjectId) => {
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
-      const router = createMemoryRouter(
-        [{ path: "/", element: <PanedRootComposeView /> }],
-        { initialEntries: ["/"] },
-      );
-      render(
-        <Provider>
-          <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-          </QueryClientProvider>
-        </Provider>,
-      );
-      await waitFor(() => {
-        expect(latestPromptBoxProps().project.value).toBe("proj_1");
-      });
-      const setItem = vi.spyOn(Storage.prototype, "setItem");
-
-      act(() => {
-        window.dispatchEvent(
-          new StorageEvent("storage", {
-            key: "bb.root-compose.project-id",
-            oldValue: "proj_1",
-            newValue: remoteProjectId,
-            storageArea: window.localStorage,
-          }),
-        );
-      });
-
-      await waitFor(() => {
-        expect(setItem).not.toHaveBeenCalledWith(
-          "bb.root-compose.project-id",
-          PERSONAL_PROJECT_ID,
-        );
-      });
-      expect(latestPromptBoxProps().project.value).toBe("proj_1");
-      setItem.mockRestore();
-    },
-  );
-
-  it.each(["proj_1", PERSONAL_PROJECT_ID])(
-    "retains inherited project %s when remounted after another tab changes the seed",
-    async (inheritedProjectId) => {
-      const mountRoot = () => {
-        const queryClient = new QueryClient({
-          defaultOptions: { queries: { retry: false } },
-        });
-        const router = createMemoryRouter(
-          [{ path: "/", element: <PanedRootComposeView /> }],
-          { initialEntries: ["/"] },
-        );
-        return render(
-          <Provider>
-            <QueryClientProvider client={queryClient}>
-              <RouterProvider router={router} />
-            </QueryClientProvider>
-          </Provider>,
-        );
-      };
-      window.localStorage.setItem(
-        "bb.root-compose.project-id",
-        inheritedProjectId,
-      );
-      const first = mountRoot();
-      await waitFor(() => {
-        expect(latestPromptBoxProps().project.value).toBe(
-          inheritedProjectId === PERSONAL_PROJECT_ID
-            ? null
-            : inheritedProjectId,
-        );
-      });
-      first.unmount();
-      const remoteProjectId =
-        inheritedProjectId === "proj_1" ? PERSONAL_PROJECT_ID : "proj_1";
-      window.localStorage.setItem(
-        "bb.root-compose.project-id",
-        remoteProjectId,
-      );
-      mountRoot();
-      await waitFor(() => {
-        expect(latestPromptBoxProps().project.value).toBe(
-          inheritedProjectId === PERSONAL_PROJECT_ID
-            ? null
-            : inheritedProjectId,
-        );
-      });
-      expect(window.sessionStorage.getItem("bb.root-compose.project-id")).toBe(
-        inheritedProjectId,
-      );
-      expect(window.localStorage.getItem("bb.root-compose.project-id")).toBe(
-        remoteProjectId,
-      );
-    },
-  );
-
   it("applies a replacing initial prompt from location state exactly once", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const rootDraft = getPromptDraftAccessor({ kind: "new-thread" });
     rootDraft.setDraft({
       text: "leftover draft",
@@ -2283,7 +2179,7 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>
@@ -2309,7 +2205,7 @@ describe("PluginNewThreadComposer seeding", () => {
   });
 
   it("seeds core's plugin-edit hand-off with a path mention pill", async () => {
-    window.localStorage.setItem("bb.root-compose.project-id", "proj_1");
+    selectRootComposeProject(composeStore, "proj_1");
     const rootDraft = getPromptDraftAccessor({ kind: "new-thread" });
     const router = createMemoryRouter(
       [{ path: "/", element: <PanedRootComposeView /> }],
@@ -2333,7 +2229,7 @@ describe("PluginNewThreadComposer seeding", () => {
       },
     );
     render(
-      <Provider>
+      <Provider store={composeStore}>
         <RouterProvider router={router} />
       </Provider>,
     );
@@ -3339,7 +3235,7 @@ describe("NewThreadComposer setSelection", () => {
 
   function rootLikeElement(projectId: string) {
     return (
-      <Provider>
+      <Provider store={composeStore}>
         <MemoryRouter>
           <RootLikeComposer initialProjectId={projectId} />
         </MemoryRouter>
