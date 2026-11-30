@@ -448,6 +448,44 @@ describe("claude tool-use translation (delta path)", () => {
     );
   });
 
+  it("marks only a foreground Bash call as movable to the background", () => {
+    const harness = createClaudeDeltaHarness();
+    const events = harness.translate({
+      type: "assistant",
+      message: {
+        role: "assistant",
+        content: [
+          {
+            type: "tool_use",
+            id: "tool-bash-fg",
+            name: "Bash",
+            input: { command: "sleep 600" },
+          },
+          {
+            type: "tool_use",
+            id: "tool-bash-bg",
+            name: "Bash",
+            input: { command: "sleep 600", run_in_background: true },
+          },
+        ],
+      },
+      session_id: "sess-1",
+    });
+    const started = events.flatMap((event) =>
+      event.type === "item/started" && event.item.type === "commandExecution"
+        ? [event.item]
+        : [],
+    );
+    expect(started).toHaveLength(2);
+    expect(
+      started.find((item) => item.id === harness.itemId("tool-bash-fg")),
+    ).toMatchObject({ backgroundable: true });
+    expect(
+      started.find((item) => item.id === harness.itemId("tool-bash-bg"))
+        ?.backgroundable,
+    ).toBeUndefined();
+  });
+
   it("marks a backgrounded Agent call as a background delegation that settles at the launch ack", () => {
     const harness = createClaudeDeltaHarness();
     harness.translate({

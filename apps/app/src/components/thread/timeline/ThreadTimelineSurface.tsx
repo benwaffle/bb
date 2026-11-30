@@ -32,6 +32,7 @@ import {
   workingIndicatorLabel,
 } from "./TimelineWorkingIndicator.js";
 import type {
+  ThreadTimelineBackgroundCommandHandler,
   ThreadTimelineEditMessageHandler,
   ThreadTimelineInlineMessageEditor,
   ThreadTimelineUnreadDividerPlacement,
@@ -53,6 +54,7 @@ export interface ThreadTimelineSurfaceProps {
   timelineError: boolean;
   loadingContent?: ReactNode;
   leadingContent?: ReactNode;
+  onBackgroundCommand?: ThreadTimelineBackgroundCommandHandler;
   onEditMessage?: ThreadTimelineEditMessageHandler;
   inlineMessageEditor?: ThreadTimelineInlineMessageEditor;
   instanceMessageActions?: readonly PluginMessageActionSlot[];
@@ -145,6 +147,7 @@ export function ThreadTimelineSurface({
   timelineError,
   loadingContent,
   leadingContent,
+  onBackgroundCommand,
   onEditMessage,
   inlineMessageEditor,
   instanceMessageActions,
@@ -229,6 +232,7 @@ export function ThreadTimelineSurface({
         ) : timelineRowsWithPendingStop.length > 0 ? (
           <ThreadTimelineRows
             activeTurnDisplay={activeTurnDisplay}
+            onBackgroundCommand={onBackgroundCommand}
             onEditMessage={onEditMessage}
             inlineMessageEditor={inlineMessageEditor}
             instanceMessageActions={instanceMessageActions}

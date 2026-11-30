@@ -377,6 +377,7 @@ function itemRecordMessages(
               visibleRunningOutput(record, settled)) + record.lateOutput,
           exitCode: item.exitCode ?? null,
           approvalStatus: itemStatusToApprovalStatus(item.approvalStatus),
+          backgroundable: !record.finished && item.backgroundable === true,
           status:
             item.exitCode !== undefined && item.exitCode !== 0
               ? "error"

@@ -263,6 +263,8 @@ semantics in [provider-bridge-protocol.md](provider-bridge-protocol.md),
 `thread/{start,resume,fork,stop,discard,archive,unarchive,name/set,goal/clear}`,
 `thread/backgroundTask/stop` (only for a pending `backgroundTask` item the
 bridge marked `stoppable: true`),
+`thread/toolCall/background {providerItemId}` (only for a running `command`
+item the bridge opened with `backgroundable: true`; answers `{backgrounded}`),
 `turn/{start,steer}`, `skills/configure {roots}` (only when the handshake
 declares `skills.configure`),
 `provider/{health,usage,installation/status,installation/run}`.
