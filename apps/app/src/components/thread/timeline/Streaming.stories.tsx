@@ -210,6 +210,7 @@ function RunningCommandStreaming({ restartKey }: { restartKey: number }) {
     exitCode: completed ? 0 : null,
     completedAt: completed ? step : null,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
   return (

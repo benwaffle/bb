@@ -108,6 +108,7 @@ function commandRow(): TimelineCommandWorkRow {
     exitCode: 0,
     completedAt: 2_101,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }
@@ -1062,6 +1063,7 @@ describe("buildTimelineRowTitle", () => {
       exitCode: 0,
       completedAt: 1,
       approvalStatus: null,
+      backgroundable: false,
       activityIntents: [],
     } satisfies TimelineCommandWorkRow;
 

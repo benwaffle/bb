@@ -41,6 +41,7 @@ const correctnessChild01: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174307803,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -66,6 +67,7 @@ const correctnessChild02: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174307811,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -151,6 +153,7 @@ const correctnessChild06: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174307811,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",
@@ -266,6 +269,7 @@ const correctnessChild11: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174320120,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",
@@ -481,6 +485,7 @@ const maintainabilityChild01: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174322035,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -526,6 +531,7 @@ const maintainabilityChild03: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174324957,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -551,6 +557,7 @@ const maintainabilityChild04: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174325005,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -576,6 +583,7 @@ const maintainabilityChild05: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174325043,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -601,6 +609,7 @@ const maintainabilityChild06: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174326960,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -626,6 +635,7 @@ const maintainabilityChild07: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174327096,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -650,6 +660,7 @@ const maintainabilityChild08: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174327134,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -675,6 +686,7 @@ const maintainabilityChild09: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174329343,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",
@@ -708,6 +720,7 @@ const maintainabilityChild10: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174329698,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",
@@ -968,6 +981,7 @@ const maintainabilityChild22: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174343811,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",
@@ -1044,6 +1058,7 @@ const testQualityChild01: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174320120,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -1068,6 +1083,7 @@ const testQualityChild02: TimelineRow = {
   exitCode: 0,
   completedAt: 1778174320120,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [],
 };
 
@@ -1153,6 +1169,7 @@ const testQualityChild06: TimelineRow = {
   exitCode: 1,
   completedAt: 1778174320120,
   approvalStatus: null,
+  backgroundable: false,
   activityIntents: [
     {
       type: "search",

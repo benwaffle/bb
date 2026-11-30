@@ -190,6 +190,8 @@ import {
 import { useRouteState } from "@/hooks/useRouteState";
 import { usePaneContext } from "./PaneContext";
 import { PaneThreadActionCommandHandler } from "./PaneThreadActionCommandHandler";
+import { ThreadBackgroundCommandHandler } from "./ThreadBackgroundCommandHandler";
+import { useThreadTimelineBackgroundCommand } from "./useThreadTimelineBackgroundCommand";
 
 const EMPTY_TERMINAL_SESSIONS: readonly TerminalSession[] = [];
 const THREAD_HEADER_ACTIONS_GROUP = "0_header";
@@ -576,6 +578,10 @@ function ThreadDetailViewInternal(
     id: thread?.id ?? "",
     projectId: thread?.projectId ?? projectId,
   });
+  const onBackgroundCommand = useThreadTimelineBackgroundCommand(
+    threadId,
+    true,
+  );
   const canCreateTerminal =
     !executionUnavailable &&
     thread?.environmentId !== null &&
@@ -1410,6 +1416,7 @@ function ThreadDetailViewInternal(
         leadingContent: null,
         messageActionSurface: "thread-view",
         onForkMessage: isForkAvailable ? handleForkMessage : null,
+        onBackgroundCommand,
         onTitleAction: handleTimelineTitleAction,
         unreadDividerAutoScroll: unreadDividerState.autoScroll,
         unreadDividerPlacement: unreadDividerState.placement,
@@ -1648,6 +1655,10 @@ function ThreadDetailViewInternal(
   return (
     <>
       <PaneThreadActionCommandHandler thread={thread} />
+      <ThreadBackgroundCommandHandler
+        onBackgroundCommand={onBackgroundCommand}
+        threadId={threadId}
+      />
       <ThreadProviderContext.Provider value={threadProviderContextValue}>
         <MarkdownLocalFileOpenTargetsContext.Provider value={fileOpenTargets}>
           <AttachmentOpenerContext.Provider value={openAttachment}>

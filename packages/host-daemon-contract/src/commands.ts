@@ -398,6 +398,13 @@ const threadBackgroundTaskStopCommandSchema = hostDaemonThreadTargetSchema
   })
   .strict();
 
+const threadToolCallBackgroundCommandSchema = hostDaemonThreadTargetSchema
+  .extend({
+    type: z.literal("thread.tool_call.background"),
+    itemId: z.string().min(1),
+  })
+  .strict();
+
 const threadRenameCommandSchema = hostDaemonThreadTargetSchema
   .extend({
     type: z.literal("thread.rename"),
@@ -1595,6 +1602,15 @@ export const hostDaemonCommandRegistry = {
     type: "thread.background_task.stop",
     schema: threadBackgroundTaskStopCommandSchema,
     resultSchema: z.object({ stopped: z.boolean() }).strict(),
+    transport: "settled",
+    retryable: false,
+    flushEventsBeforeResult: true,
+    envLane: null,
+  }),
+  "thread.tool_call.background": defineHostDaemonCommandDescriptor({
+    type: "thread.tool_call.background",
+    schema: threadToolCallBackgroundCommandSchema,
+    resultSchema: z.object({ backgrounded: z.boolean() }).strict(),
     transport: "settled",
     retryable: false,
     flushEventsBeforeResult: true,

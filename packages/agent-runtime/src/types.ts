@@ -292,6 +292,15 @@ interface StopBackgroundTaskArgs {
   itemId: string;
 }
 
+interface BackgroundToolCallArgs {
+  threadId: string;
+  itemId: string;
+}
+
+export interface BackgroundToolCallResult {
+  backgrounded: boolean;
+}
+
 interface ArchiveThreadArgs {
   bridgeLaunch: AgentRuntimeBridgeLaunch;
   providerId: string;
@@ -358,6 +367,10 @@ export interface AgentRuntime {
   clearThreadGoal(args: ClearThreadGoalArgs): Promise<{ cleared: boolean }>;
 
   stopBackgroundTask(args: StopBackgroundTaskArgs): Promise<{ stopped: boolean }>;
+
+  backgroundToolCall(
+    args: BackgroundToolCallArgs,
+  ): Promise<BackgroundToolCallResult>;
 
   renameThread(args: RenameThreadArgs): Promise<void>;
 
