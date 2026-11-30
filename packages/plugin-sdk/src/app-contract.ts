@@ -6361,9 +6361,8 @@ export interface NewThreadRequest {
  */
 export interface NewThreadComposerProps {
   /**
-   * Seeds the project picker. Omitted, the picker starts on the project the
-   * user last picked in bb's New thread view. The user can change it,
-   * including choosing "Don't work in a project"; see
+   * Seeds the project picker. Omitted, the picker starts on "Don't work in a
+   * project", as bb's New thread view does. The user can change it; see
    * {@link NewThreadRequest.projectId} for the submitted projectless shape.
    */
   defaultProjectId?: string;

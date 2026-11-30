@@ -4,20 +4,33 @@ import {
   act,
   cleanup,
   render as renderReact,
+  screen,
   waitFor,
 } from "@testing-library/react";
+import { PERSONAL_PROJECT_ID } from "@bb/domain";
+import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useRootComposeProjectId } from "@/lib/root-compose-selection";
 import { AppLayout } from "./AppLayout";
 
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 
 function render(ui: ReactNode) {
-  return renderReact(ui, { wrapper: createQueryClientTestHarness().wrapper });
+  const queryWrapper = createQueryClientTestHarness().wrapper;
+  const store = createStore();
+  return renderReact(ui, {
+    wrapper: ({ children }) => (
+      <Provider store={store}>{queryWrapper({ children })}</Provider>
+    ),
+  });
 }
 
-const ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY = "bb.root-compose.project-id";
+function NewThreadProjectProbe() {
+  const [projectId] = useRootComposeProjectId();
+  return <div data-testid="new-thread-project">{projectId}</div>;
+}
 
 const mockUseThread = vi.hoisted(() => vi.fn());
 const mockUseThreadDetailBootstrap = vi.hoisted(() => vi.fn());
@@ -205,18 +218,13 @@ describe("AppLayout root compose project preference", () => {
     vi.clearAllMocks();
   });
 
-  it("uses the opened thread project for the new-thread command", async () => {
-    window.localStorage.setItem(
-      ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY,
-      "proj_last_run",
-    );
-
+  it("opens New thread in the opened thread's project for the new-thread command", async () => {
     render(
       <MemoryRouter
         initialEntries={["/projects/proj_opened/threads/thr_opened"]}
       >
         <AppLayout>
-          <div>Thread route</div>
+          <NewThreadProjectProbe />
         </AppLayout>
       </MemoryRouter>,
     );
@@ -224,28 +232,28 @@ describe("AppLayout root compose project preference", () => {
     await waitFor(() => {
       expect(document.title).toBe("Opened Thread");
     });
+    expect(screen.getByTestId("new-thread-project").textContent).toBe(
+      PERSONAL_PROJECT_ID,
+    );
 
     act(() => {
       expect(commandHandlers.get("thread.new")?.()).toBe(true);
     });
 
     await waitFor(() => {
-      expect(
-        window.localStorage.getItem(ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY),
-      ).toBe("proj_opened");
+      expect(screen.getByTestId("new-thread-project").textContent).toBe(
+        "proj_opened",
+      );
     });
   });
 
-  it("keeps the stored project when the route has no project", () => {
-    window.localStorage.setItem(
-      ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY,
-      "proj_last_run",
-    );
+  it("opens New thread with no project when the route has no project, and remembers nothing", () => {
+    window.localStorage.setItem("bb.root-compose.project-id", "proj_last_run");
 
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AppLayout>
-          <div>New thread route</div>
+          <NewThreadProjectProbe />
         </AppLayout>
       </MemoryRouter>,
     );
@@ -254,8 +262,13 @@ describe("AppLayout root compose project preference", () => {
       expect(commandHandlers.get("thread.new")?.()).toBe(true);
     });
 
+    expect(screen.getByTestId("new-thread-project").textContent).toBe(
+      PERSONAL_PROJECT_ID,
+    );
     expect(
-      window.localStorage.getItem(ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY),
-    ).toBe("proj_last_run");
+      Object.keys(window.sessionStorage).filter((key) =>
+        key.includes("root-compose.project"),
+      ),
+    ).toEqual([]);
   });
 });

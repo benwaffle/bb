@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { Provider } from "jotai";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -36,6 +36,7 @@ import {
   type ContractStateSink,
 } from "@/test/panel-controller-contract";
 import { makeTerminalSession } from "@/test/fixtures/terminal-sessions";
+import { selectRootComposeProject } from "@/lib/root-compose-selection";
 import { RootComposeView } from "./RootComposeView";
 
 const probe = vi.hoisted(
@@ -264,7 +265,10 @@ afterEach(() => {
   resetFocusedAppNavigationSurfacesForTest();
 });
 
-function renderNewThreadScreen(sink: ContractStateSink) {
+function renderNewThreadScreen(
+  sink: ContractStateSink,
+  store: ReturnType<typeof createStore> = createStore(),
+) {
   const router = createMemoryRouter(
     [
       {
@@ -287,13 +291,13 @@ function renderNewThreadScreen(sink: ContractStateSink) {
     ],
     { initialEntries: ["/"] },
   );
-  render(
+  return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <Provider>
+      <Provider store={store}>
         <RouterProvider router={router} />
       </Provider>
     </QueryClientProvider>,
@@ -321,21 +325,47 @@ describe("New thread screen homepage sections", () => {
   });
 
   it.each([
-    { stored: "proj_alpha", expected: "proj_alpha" },
-    { stored: null, expected: "no project" },
-    { stored: "proj_deleted", expected: "no project" },
+    { opened: "proj_alpha", expected: "proj_alpha" },
+    { opened: null, expected: "no project" },
+    { opened: "proj_deleted", expected: "no project" },
   ])(
-    "receive the composer's project when it starts on $stored",
-    async ({ stored, expected }) => {
-      if (stored !== null) {
-        window.sessionStorage.setItem("bb.root-compose.project-id", stored);
-      }
-      renderNewThreadScreen({ current: null });
+    "receive the composer's project when New thread opens on $opened",
+    async ({ opened, expected }) => {
+      const store = createStore();
+      if (opened !== null) selectRootComposeProject(store, opened);
+      renderNewThreadScreen({ current: null }, store);
       expect((await screen.findByTestId("homepage-project")).textContent).toBe(
         expected,
       );
     },
   );
+
+  it("ignores a project remembered by an earlier version of bb", async () => {
+    window.sessionStorage.setItem("bb.root-compose.project-id", "proj_alpha");
+    window.localStorage.setItem("bb.root-compose.project-id", "proj_alpha");
+    renderNewThreadScreen({ current: null });
+    expect((await screen.findByTestId("homepage-project")).textContent).toBe(
+      "no project",
+    );
+  });
+
+  it("opens with no project on the next visit after one picked a project", async () => {
+    const store = createStore();
+    selectRootComposeProject(store, "proj_alpha");
+    const firstVisit = renderNewThreadScreen({ current: null }, store);
+    expect((await screen.findByTestId("homepage-project")).textContent).toBe(
+      "proj_alpha",
+    );
+    firstVisit.unmount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    renderNewThreadScreen({ current: null }, store);
+    expect((await screen.findByTestId("homepage-project")).textContent).toBe(
+      "no project",
+    );
+  });
 });
 
 describePanelControllerContract(

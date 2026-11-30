@@ -126,7 +126,10 @@ import {
   useAppNavigationHostRef,
 } from "@/lib/app-navigation-host";
 import { useAppPanelController } from "@/lib/app-fixed-tab-navigation";
-import { useRootComposeProjectId } from "@/lib/root-compose-selection";
+import {
+  useRootComposeProjectId,
+  useRootComposeVisit,
+} from "@/lib/root-compose-selection";
 import {
   RootComposeSecondaryContent,
   useRootComposePinnedPanelToggleBoxClassName,
@@ -405,6 +408,7 @@ export function buildRootComposeTerminalSessions({
 
 export function RootComposeView() {
   const { navigateInPane } = usePaneContext();
+  useRootComposeVisit();
   const [rootComposeProjectId, setRootComposeProjectId] =
     useRootComposeProjectId();
   const createThread = useCreateThread();
