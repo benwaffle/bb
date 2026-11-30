@@ -16,6 +16,7 @@ export type ThreadTimelineLinkHandler = MarkdownPreviewLinkHandler;
 
 interface ThreadTimelineForkMessageTarget {
   sourceSeqEnd: number;
+  composerInput: readonly PromptInput[];
 }
 
 export type ThreadTimelineForkMessageHandler = (

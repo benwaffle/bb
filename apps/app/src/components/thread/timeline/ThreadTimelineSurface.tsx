@@ -46,6 +46,7 @@ export interface ThreadTimelineSurfaceProps {
   loadingContent?: ReactNode;
   leadingContent?: ReactNode;
   onForkMessage?: ThreadTimelineForkMessageHandler;
+  canForkFromUserMessages?: boolean;
   onBackgroundCommand?: ThreadTimelineBackgroundCommandHandler;
   onEditMessage?: ThreadTimelineEditMessageHandler;
   inlineMessageEditor?: ThreadTimelineInlineMessageEditor;
@@ -142,6 +143,7 @@ export function ThreadTimelineSurface({
   loadingContent,
   leadingContent,
   onForkMessage,
+  canForkFromUserMessages,
   onBackgroundCommand,
   onEditMessage,
   inlineMessageEditor,
@@ -221,6 +223,7 @@ export function ThreadTimelineSurface({
           <ThreadTimelineRows
             canSpawnChild={canSpawnChild}
             onForkMessage={onForkMessage}
+            canForkFromUserMessages={canForkFromUserMessages}
             onBackgroundCommand={onBackgroundCommand}
             onEditMessage={onEditMessage}
             inlineMessageEditor={inlineMessageEditor}

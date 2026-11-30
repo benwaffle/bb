@@ -99,6 +99,8 @@ interface ConversationMessageContentUserProps extends ConversationMessageContent
   mentions: readonly PromptTextMention[];
   onAddToChat?: ThreadTimelineAddToChatHandler;
   onEdit?: () => void;
+  onForkFromHere?: () => void;
+  forkDisabled?: boolean;
   resolveMentionLink?: PromptMentionLinkResolver;
   onTitleAction?: TimelineTitleActionResolver;
   senderThreadId: TimelineUserConversationRow["senderThreadId"];
@@ -154,6 +156,8 @@ interface UserConversationMessageProps {
   onAddToChat?: ThreadTimelineAddToChatHandler;
   onCopyLink?: () => void;
   onEdit?: () => void;
+  onForkFromHere?: () => void;
+  forkDisabled?: boolean;
   projectId?: string;
   resolveMentionLink?: PromptMentionLinkResolver;
   onTitleAction?: TimelineTitleActionResolver;
@@ -333,6 +337,8 @@ function UserConversationMessage({
   onAddToChat,
   onCopyLink,
   onEdit,
+  onForkFromHere,
+  forkDisabled,
   pluginActions = [],
   projectId,
   resolveMentionLink,
@@ -465,6 +471,8 @@ function UserConversationMessage({
             onAddToChat={onAddToChat}
             onCopyLink={onCopyLink}
             onEdit={onEdit}
+            onForkFromHere={onForkFromHere}
+            disabled={forkDisabled}
             pluginActions={pluginActions}
             metadata={actionMetadata}
           />
@@ -649,6 +657,8 @@ export function ConversationMessageContent(
         onAddToChat={props.onAddToChat}
         onCopyLink={props.onCopyLink}
         onEdit={props.onEdit}
+        onForkFromHere={props.onForkFromHere}
+        forkDisabled={props.forkDisabled}
         projectId={projectId}
         resolveMentionLink={props.resolveMentionLink}
         onTitleAction={props.onTitleAction}

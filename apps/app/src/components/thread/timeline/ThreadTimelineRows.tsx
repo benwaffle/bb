@@ -162,6 +162,7 @@ export interface ThreadTimelineRowsProps {
   initialExpanded?: ReadonlySet<string>;
   canSpawnChild?: boolean;
   onForkMessage?: ThreadTimelineForkMessageHandler;
+  canForkFromUserMessages?: boolean;
   onEditMessage?: ThreadTimelineEditMessageHandler;
   onBackgroundCommand?: ThreadTimelineBackgroundCommandHandler;
   inlineMessageEditor?: ThreadTimelineInlineMessageEditor;
@@ -188,6 +189,7 @@ interface TimelineRendererStaticContextValue {
   canSpawnChild: boolean;
   getViewRows: GetTimelineViewRows;
   onForkMessage: ThreadTimelineForkMessageHandler | undefined;
+  forkFromUserMessages: { firstUserMessageId: string | null } | null;
   onEditMessage: ThreadTimelineEditMessageHandler | undefined;
   onBackgroundCommand: ThreadTimelineBackgroundCommandHandler | undefined;
   inlineMessageEditor: ThreadTimelineInlineMessageEditor | undefined;
@@ -707,6 +709,56 @@ export function findStreamingAssistantMessageId(
   }
 }
 
+type UserConversationViewRow = Extract<
+  TimelineConversationViewRow,
+  { role: "user" }
+>;
+
+function isResendableUserMessage(row: UserConversationViewRow): boolean {
+  return (
+    row.initiator === "user" &&
+    !row.turnRequest.isGrouped &&
+    row.turnRequest.kind === "message" &&
+    row.turnRequest.status === "accepted" &&
+    (row.attachments?.imageUrls.length ?? 0) === 0
+  );
+}
+
+function userMessagePromptInput(row: UserConversationViewRow): PromptInput[] {
+  const input: PromptInput[] = [];
+  if (row.text.trim().length > 0) {
+    input.push({
+      type: "text",
+      text: row.text,
+      mentions: [...row.mentions],
+    });
+  }
+  for (const path of row.attachments?.localImagePaths ?? []) {
+    input.push({ type: "localImage", path });
+  }
+  for (const path of row.attachments?.localFilePaths ?? []) {
+    const detail = row.attachments?.localFileDetails.find(
+      (file) => file.path === path,
+    );
+    input.push({
+      type: "localFile",
+      path,
+      ...(detail ? { name: detail.name } : {}),
+      ...(detail?.sizeBytes == null ? {} : { sizeBytes: detail.sizeBytes }),
+    });
+  }
+  return input;
+}
+
+function findFirstUserMessageId(
+  rows: readonly ThreadTimelineViewRow[],
+): string | null {
+  for (const row of rows) {
+    if (row.kind === "conversation" && row.role === "user") return row.id;
+  }
+  return null;
+}
+
 function findLastActionableUserMessageId(
   rows: readonly ThreadTimelineViewRow[],
   canAddAttachments: boolean,
@@ -904,6 +956,7 @@ const ConversationRowContent = memo(function ConversationRowContent({
     inlineMessageEditor,
     onEditMessage,
     onForkMessage,
+    forkFromUserMessages,
     onMessageAddToChat,
     onSelectionAddToChat,
     pluginMessageActions,
@@ -986,46 +1039,29 @@ const ConversationRowContent = memo(function ConversationRowContent({
       : { role: "assistant" }),
   };
   if (row.role === "user") {
-    const canEditMessage =
-      onEditMessage !== undefined &&
-      row.initiator === "user" &&
-      !row.turnRequest.isGrouped &&
-      row.turnRequest.kind === "message" &&
-      row.turnRequest.status === "accepted" &&
-      (row.attachments?.imageUrls.length ?? 0) === 0;
-    const onEdit = canEditMessage
-      ? () => {
-          const input: PromptInput[] = [];
-          if (row.text.trim().length > 0) {
-            input.push({
-              type: "text",
-              text: row.text,
-              mentions: [...row.mentions],
+    const isResendableMessage = isResendableUserMessage(row);
+    const onEdit =
+      onEditMessage !== undefined && isResendableMessage
+        ? () => {
+            onEditMessage({
+              messageId: row.id,
+              expectedRequestSequence: row.sourceSeqStart,
+              input: userMessagePromptInput(row),
             });
           }
-          for (const path of row.attachments?.localImagePaths ?? []) {
-            input.push({ type: "localImage", path });
-          }
-          for (const path of row.attachments?.localFilePaths ?? []) {
-            const detail = row.attachments?.localFileDetails.find(
-              (file) => file.path === path,
-            );
-            input.push({
-              type: "localFile",
-              path,
-              ...(detail ? { name: detail.name } : {}),
-              ...(detail?.sizeBytes == null
-                ? {}
-                : { sizeBytes: detail.sizeBytes }),
+        : undefined;
+    const onForkFromHere =
+      onForkMessage !== undefined &&
+      forkFromUserMessages !== null &&
+      isResendableMessage &&
+      row.id !== forkFromUserMessages.firstUserMessageId
+        ? () => {
+            onForkMessage({
+              sourceSeqEnd: row.sourceSeqStart,
+              composerInput: userMessagePromptInput(row),
             });
           }
-          onEditMessage({
-            messageId: row.id,
-            expectedRequestSequence: row.sourceSeqStart,
-            input,
-          });
-        }
-      : undefined;
+        : undefined;
     return (
       <>
         <MessageMetadata placement="above" {...metadata} />
@@ -1037,6 +1073,8 @@ const ConversationRowContent = memo(function ConversationRowContent({
           onAddToChat={onSelectionAddToChat}
           onCopyLink={onCopyLink}
           onEdit={onEdit}
+          onForkFromHere={onForkFromHere}
+          forkDisabled={!canSpawnChild}
           projectId={projectId}
           resolveMentionLink={resolveMentionLink}
           resolveUserAttachmentImageSrc={resolveUserAttachmentImageSrc}
@@ -1065,7 +1103,8 @@ const ConversationRowContent = memo(function ConversationRowContent({
   const onFork =
     onForkMessage === undefined
       ? undefined
-      : () => onForkMessage({ sourceSeqEnd: row.sourceSeqEnd });
+      : () =>
+          onForkMessage({ sourceSeqEnd: row.sourceSeqEnd, composerInput: [] });
   const onSelectProse =
     reportProseSelection === undefined
       ? undefined
@@ -2483,6 +2522,15 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
       ),
     [props.onEditMessage, props.onSelectionAddToChat, rows],
   );
+  const firstUserMessageId = useMemo(
+    () => (props.hasOlderTimelineRows ? null : findFirstUserMessageId(rows)),
+    [props.hasOlderTimelineRows, rows],
+  );
+  const forkFromUserMessages = useMemo(
+    () =>
+      props.canForkFromUserMessages === true ? { firstUserMessageId } : null,
+    [props.canForkFromUserMessages, firstUserMessageId],
+  );
   const scopeActive = isRunningThreadRuntimeDisplayStatus(
     props.threadRuntimeDisplayStatus,
   );
@@ -2600,6 +2648,7 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
       canSpawnChild: props.canSpawnChild ?? false,
       getViewRows,
       onForkMessage: props.onForkMessage,
+      forkFromUserMessages,
       onEditMessage: props.onEditMessage,
       onBackgroundCommand: props.onBackgroundCommand,
       inlineMessageEditor: props.inlineMessageEditor,
@@ -2625,6 +2674,7 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
       props.canSpawnChild,
       getViewRows,
       props.onForkMessage,
+      forkFromUserMessages,
       props.onEditMessage,
       props.onBackgroundCommand,
       props.inlineMessageEditor,
