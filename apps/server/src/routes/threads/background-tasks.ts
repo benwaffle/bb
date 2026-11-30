@@ -4,7 +4,13 @@ import {
   type PublicApiSchema,
   type ThreadBackgroundTask,
 } from "@bb/server-contract";
-import type { ThreadEventBackgroundTaskItem } from "@bb/domain";
+import { listOpenCommandItemRowsByItemIds } from "@bb/db";
+import {
+  convertLegacyStoredThreadEvent,
+  threadEventItemSchema,
+  type ThreadEventBackgroundTaskItem,
+} from "@bb/domain";
+import { z } from "zod";
 import type { Hono } from "hono";
 import type { AppDeps } from "../../types.js";
 import { ApiError } from "../../errors.js";
@@ -23,6 +29,31 @@ import {
   LIVE_DAEMON_COMMAND_TIMEOUT_MS,
   runLiveHostCommand,
 } from "../../services/hosts/live-command.js";
+
+const storedEventDataSchema = z.record(z.string(), z.unknown());
+const storedItemEventDataSchema = z.object({ item: threadEventItemSchema });
+
+function isOpenBackgroundableCommand(
+  db: AppDeps["db"],
+  args: { threadId: string; itemId: string },
+): boolean | null {
+  const [row] = listOpenCommandItemRowsByItemIds(db, {
+    itemIds: [args.itemId],
+    threadId: args.threadId,
+  });
+  if (row === undefined) return null;
+  const stored = storedItemEventDataSchema.safeParse(
+    convertLegacyStoredThreadEvent({
+      type: "item/started",
+      data: storedEventDataSchema.parse(JSON.parse(row.data)),
+    }).data,
+  );
+  return (
+    stored.success &&
+    stored.data.item.type === "commandExecution" &&
+    stored.data.item.backgroundable === true
+  );
+}
 
 function toThreadBackgroundTask(
   item: ThreadEventBackgroundTaskItem,
@@ -137,5 +168,50 @@ export function registerThreadBackgroundTaskRoutes(
     return context.json(
       stillOpen ? operationInProgress() : operationComplete(),
     );
+  });
+
+  post(routes.backgroundCommand, async (context) => {
+    const thread = requirePublicThread(deps.db, context.req.param("id"));
+    const callId = context.req.param("callId");
+    const backgroundable = isOpenBackgroundableCommand(deps.db, {
+      threadId: thread.id,
+      itemId: callId,
+    });
+    if (backgroundable === null) {
+      throw new ApiError(
+        404,
+        "command_not_running",
+        `Command ${callId} is not running in thread ${thread.id}`,
+      );
+    }
+    if (!backgroundable) {
+      throw new ApiError(
+        409,
+        "invalid_request",
+        "This thread's provider cannot move this command to the background",
+      );
+    }
+    const environment = requireThreadHostCommandEnvironment({
+      db: deps.db,
+      thread,
+    });
+    const result = await runLiveHostCommand(deps, {
+      command: {
+        type: "thread.tool_call.background",
+        environmentId: environment.id,
+        threadId: thread.id,
+        itemId: callId,
+      },
+      hostId: environment.hostId,
+      timeoutMs: LIVE_DAEMON_COMMAND_TIMEOUT_MS,
+    });
+    if (!result.backgrounded) {
+      throw new ApiError(
+        409,
+        "invalid_request",
+        `Command ${callId} could not be moved to the background; it may have just finished`,
+      );
+    }
+    return context.json(operationComplete());
   });
 }

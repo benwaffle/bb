@@ -120,6 +120,7 @@ function timelineWorkRowRenderSignature(row: TimelineViewWorkRow): string {
         row.exitCode,
         row.completedAt,
         row.approvalStatus,
+        row.backgroundable,
         activityIntentsSignature(row.activityIntents),
       ]);
     case "tool":

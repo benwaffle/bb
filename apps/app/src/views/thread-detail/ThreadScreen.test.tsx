@@ -169,6 +169,7 @@ function screenElement(
         environmentHostName: null,
         leadingContent: null,
         messageActionSurface: "thread-view",
+        onBackgroundCommand: null,
         onTitleAction: null,
         unreadDividerAutoScroll: false,
         unreadDividerPlacement: null,

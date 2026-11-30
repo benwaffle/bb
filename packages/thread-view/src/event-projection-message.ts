@@ -185,6 +185,7 @@ export interface EventProjectionCommandMessage
   exitCode: number | null;
   completedAt: number | null;
   approvalStatus: EventProjectionApprovalLifecycleStatus | null;
+  backgroundable: boolean;
   status: Extract<
     EventProjectionMessageStatus,
     "pending" | "completed" | "error" | "interrupted"

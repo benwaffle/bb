@@ -130,6 +130,15 @@
 }
 ```
 
+### ThreadCommandBackgroundArgs
+
+```ts
+{
+  callId: string;
+  threadId: string;
+}
+```
+
 ### ThreadConversationOutlineArgs
 
 ```ts
