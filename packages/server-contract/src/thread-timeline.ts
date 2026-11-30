@@ -571,6 +571,8 @@ export const timelineWorkflowWorkRowSchema = timelineWorkRowBaseSchema.extend({
   usage: backgroundTaskUsageSchema.nullable(),
   summary: z.string().nullable(),
   error: z.string().nullable(),
+  command: z.string().nullable(),
+  output: z.string().nullable(),
   completedAt: z.number().nullable(),
   ...timelineRowPresentationField,
 });

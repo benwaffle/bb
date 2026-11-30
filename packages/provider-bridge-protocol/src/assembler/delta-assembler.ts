@@ -589,6 +589,8 @@ export function createDeltaAssembler(
         ...(shape.stoppable === undefined
           ? {}
           : { stoppable: shape.stoppable }),
+        ...(shape.command === undefined ? {} : { command: shape.command }),
+        ...(shape.output === undefined ? {} : { output: shape.output }),
       },
       parentToolCallId,
     );

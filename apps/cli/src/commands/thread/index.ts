@@ -4,6 +4,7 @@ import { Command } from "commander";
 import { registerActionsCommands } from "./actions.js";
 import { registerBackgroundTaskCommands } from "./background-tasks.js";
 import { registerThreadEnvironmentCommands } from "./environments.js";
+import { registerBackgroundCommands } from "./background.js";
 import { registerCountCommand } from "./count.js";
 import { registerInteractionCommands } from "./interactions.js";
 import { registerListCommand } from "./list.js";
@@ -34,6 +35,7 @@ export function registerThreadCommands(
   registerPaneCommand(thread, getUrl);
   registerOrganizationCommands(thread, getUrl);
   registerActionsCommands(thread, getUrl);
+  registerBackgroundCommands(thread, getUrl);
   registerInteractionCommands(thread, getUrl);
   registerBackgroundTaskCommands(thread, getUrl);
   registerThreadEnvironmentCommands(thread, getUrl);

@@ -383,6 +383,8 @@ export const threadEventBackgroundTaskItemSchema = z.object({
   outputFile: z.string().optional(),
   stoppable: z.literal(true).optional(),
   ownerStopped: z.literal(true).optional(),
+  command: z.string().optional(),
+  output: z.string().optional(),
   ...itemPresentationField,
   parentToolCallId: z.string().optional(),
 });

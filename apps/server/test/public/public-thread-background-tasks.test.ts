@@ -23,6 +23,8 @@ function backgroundTaskItem(args: {
   id: string;
   description: string;
   stoppable: boolean;
+  command?: string;
+  output?: string;
 }): ThreadEventBackgroundTaskItem {
   return {
     type: "backgroundTask",
@@ -35,6 +37,8 @@ function backgroundTaskItem(args: {
     skipTranscript: false,
     foreground: false,
     ...(args.stoppable ? { stoppable: true as const } : {}),
+    ...(args.command === undefined ? {} : { command: args.command }),
+    ...(args.output === undefined ? {} : { output: args.output }),
   };
 }
 
@@ -60,6 +64,8 @@ function seedBackgroundTaskFixture(
       id: "bg-dev-server",
       description: "Run the dev server",
       stoppable: true,
+      command: "pnpm dev",
+      output: "ready on :3000\n",
     }),
     backgroundTaskItem({
       id: "bg-watcher",
@@ -125,7 +131,7 @@ function stopRequest(
 }
 
 describe("public thread background tasks", () => {
-  it("lists only running tasks and says which can be stopped", async () => {
+  it("lists only running tasks with their command line and output, and says which can be stopped", async () => {
     await withTestHarness(async (harness) => {
       const fixture = seedBackgroundTaskFixture(harness);
 
@@ -142,6 +148,8 @@ describe("public thread background tasks", () => {
             description: "Run the dev server",
             taskStatus: "running",
             stoppable: true,
+            command: "pnpm dev",
+            output: "ready on :3000\n",
           },
           {
             itemId: "bg-watcher",
@@ -149,6 +157,8 @@ describe("public thread background tasks", () => {
             description: "Watch CI",
             taskStatus: "running",
             stoppable: false,
+            command: null,
+            output: null,
           },
         ],
       });
