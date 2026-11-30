@@ -515,6 +515,7 @@ const SETTLED_RESPONSE_RESULT_FIXTURES: SettledResponseResultFixtures = {
   "thread.goal.clear": { cleared: true },
   "thread.plan.cancel": { cancelled: true },
   "thread.background_task.stop": { stopped: true },
+  "thread.tool_call.background": { backgrounded: true },
   "thread.rename": {},
   "thread.archive": {},
   "thread.unarchive": {},

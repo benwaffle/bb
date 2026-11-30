@@ -43,6 +43,7 @@ import {
   type TimelineViewWorkRow,
 } from "@bb/thread-view";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { useAppCommandShortcut } from "@/components/commands/AppCommandProvider";
 import {
   collectTimelineAutoExpansionRowIds,
   deferredTimelineContentItemId,
@@ -54,6 +55,7 @@ import { isRunningThreadRuntimeDisplayStatus } from "@bb/client-core";
 import type {
   ThreadTimelineEditMessageHandler,
   ThreadTimelineInlineMessageEditor,
+  ThreadTimelineBackgroundCommandHandler,
   ThreadTimelineImageViewSrcResolver,
   ThreadTimelineMessageAction,
   ThreadTimelineUnreadDividerPlacement,
@@ -169,6 +171,7 @@ import {
 export interface ThreadTimelineRowsProps {
   initialExpanded?: ReadonlySet<string>;
   onEditMessage?: ThreadTimelineEditMessageHandler;
+  onBackgroundCommand?: ThreadTimelineBackgroundCommandHandler;
   inlineMessageEditor?: ThreadTimelineInlineMessageEditor;
   instanceMessageActions?: readonly PluginMessageActionSlot[];
   onTitleAction?: TimelineTitleActionResolver;
@@ -190,6 +193,7 @@ export interface ThreadTimelineRowsProps {
 interface TimelineRendererStaticContextValue {
   getViewRows: GetTimelineViewRows;
   onEditMessage: ThreadTimelineEditMessageHandler | undefined;
+  onBackgroundCommand: ThreadTimelineBackgroundCommandHandler | undefined;
   inlineMessageEditor: ThreadTimelineInlineMessageEditor | undefined;
   messageActionSlots: readonly PluginMessageActionSlot[];
   messageMetadata: readonly PluginMessageMetadataSlot[];
@@ -1805,7 +1809,8 @@ function TimelineExpandableRowView({
   horizontalPadding,
   row,
 }: TimelineExpandableRowViewProps) {
-  const { onTitleAction, threadId } = useTimelineRendererStaticContext();
+  const { onBackgroundCommand, onTitleAction, threadId } =
+    useTimelineRendererStaticContext();
   const preloadBody = usePreloadTimelineRowBody(row, threadId);
   const {
     initialAutoExpandedRowIds,
@@ -1901,7 +1906,47 @@ function TimelineExpandableRowView({
       onIntent={preloadBody}
       renderBody={renderBody}
       renderHoverPreview={renderHoverPreview}
+      trailingAction={
+        onBackgroundCommand !== undefined &&
+        row.kind === "work" &&
+        row.workKind === "command" ? (
+          row.status === "pending" &&
+          row.approvalStatus === null &&
+          row.backgroundable ? (
+            <BackgroundCommandButton
+              callId={row.callId}
+              onBackgroundCommand={onBackgroundCommand}
+            />
+          ) : null
+        ) : undefined
+      }
     />
+  );
+}
+
+function BackgroundCommandButton({
+  callId,
+  onBackgroundCommand,
+}: {
+  callId: string;
+  onBackgroundCommand: ThreadTimelineBackgroundCommandHandler;
+}) {
+  const shortcut = useAppCommandShortcut("thread.backgroundCommand");
+  return (
+    <button
+      type="button"
+      aria-label="Move command to background"
+      aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
+      title={
+        shortcut === null
+          ? "Move to background"
+          : `Move to background (${shortcut.label})`
+      }
+      onClick={() => onBackgroundCommand(callId)}
+      className="rounded px-1.5 text-xs text-subtle-foreground hover:bg-accent hover:text-foreground focus-visible:text-foreground"
+    >
+      Background
+    </button>
   );
 }
 
@@ -2569,6 +2614,7 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
     () => ({
       getViewRows,
       onEditMessage: props.onEditMessage,
+      onBackgroundCommand: props.onBackgroundCommand,
       inlineMessageEditor: props.inlineMessageEditor,
       messageActionSlots,
       messageMetadata: messageMetadataSlots,
@@ -2584,6 +2630,7 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
     [
       getViewRows,
       props.onEditMessage,
+      props.onBackgroundCommand,
       props.inlineMessageEditor,
       messageActionSlots,
       messageMetadataSlots,

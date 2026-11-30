@@ -72,6 +72,7 @@ interface ConversationRowArgs extends RowBaseOverrideArgs {
 interface CommandRowArgs extends RowBaseOverrideArgs {
   activityIntents?: TimelineActivityIntent[];
   approvalStatus?: TimelineApprovalStatus;
+  backgroundable?: boolean;
   callId?: string;
   command: string;
   cwd?: string | null;
@@ -522,6 +523,7 @@ export function conversationRow({
 export function commandRow({
   activityIntents = [],
   approvalStatus = null,
+  backgroundable = false,
   callId,
   command,
   createdAt,
@@ -564,6 +566,7 @@ export function commandRow({
     exitCode: commandExitCode({ exitCode, status }),
     completedAt: completedAtFromDuration(base.startedAt, durationMs),
     approvalStatus,
+    backgroundable,
     activityIntents,
     ...(presentation === undefined ? {} : { presentation }),
   };

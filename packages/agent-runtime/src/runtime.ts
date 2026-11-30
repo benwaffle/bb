@@ -201,6 +201,9 @@ function defaultBridgeNodeEnv(): Record<string, string> | undefined {
 type ProviderProcess = RuntimeProviderProcess;
 
 const threadGoalClearResultSchema = z.object({ cleared: z.boolean() }).strict();
+const toolCallBackgroundResultSchema = z
+  .object({ backgrounded: z.boolean() })
+  .strict();
 const THREAD_GOAL_CLEAR_EVENT_TIMEOUT_MS = 5_000;
 const PREPARED_THREAD_REWIND_TTL_MS = 5 * 60_000;
 const PREPARED_THREAD_REWIND_RETRY_MS = 30_000;
@@ -2477,6 +2480,33 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
             resultSchema: ignoredJsonRpcResultSchema,
           });
           return { stopped: true };
+        },
+      });
+    },
+
+    async backgroundToolCall({ threadId, itemId }) {
+      return runThreadOperation({
+        threadId,
+        work: async () => {
+          const pid = threadIdentityRegistry.resolveProviderForThread(threadId);
+          const proc = requireProviderProcessForThread(threadId);
+          const adapterCommand: AdapterCommand = {
+            type: "thread/toolCall/background",
+            threadId,
+            providerThreadId: requireProviderThreadId(threadId),
+            itemId,
+          };
+          const cmd = requireProviderRequestPlan({
+            commandType: adapterCommand.type,
+            plan: proc.adapter.buildCommandPlan(adapterCommand),
+            providerId: pid,
+          });
+          const result = await sendCommand({
+            proc,
+            message: cmd,
+            resultSchema: toolCallBackgroundResultSchema,
+          });
+          return { backgrounded: result.backgrounded };
         },
       });
     },

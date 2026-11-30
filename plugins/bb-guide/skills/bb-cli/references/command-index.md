@@ -235,6 +235,7 @@ It lists primary and selected-only models. Use `--selected-model <model-id>` to 
 - `bb thread cancel-plan`
 - `bb thread clear-goal`
 - `bb thread background`
+- `bb thread background move`
 - `bb thread background-tasks`
 - `bb thread background-tasks list`
 - `bb thread background-tasks stop`
