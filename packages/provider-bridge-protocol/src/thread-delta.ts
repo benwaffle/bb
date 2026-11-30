@@ -136,6 +136,7 @@ export const deltaItemShapeSchema = z.discriminatedUnion("type", [
     aggregatedOutput: z.string().optional(),
     exitCode: z.number().optional(),
     durationMs: z.number().optional(),
+    backgroundable: z.literal(true).optional(),
   }),
   z.object({
     type: z.literal("fileChange"),

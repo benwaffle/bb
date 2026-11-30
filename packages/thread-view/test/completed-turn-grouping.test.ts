@@ -55,6 +55,7 @@ function commandMessage(args: MessageBaseArgs): EventProjectionCommandMessage {
     exitCode: 0,
     completedAt: args.seq,
     approvalStatus: null,
+    backgroundable: false,
     status: "completed",
   };
 }
