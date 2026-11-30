@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "registry/components/ui/motion.ts",
-      "content": "export const CONTROL_HOVER_TRANSITION =\n  \"transition-colors duration-150 hover:duration-0\";\n\nexport const LIST_HOVER_TRANSITION = \"transition-none\";\n",
+      "content": "export const CONTROL_HOVER_TRANSITION =\n  \"transition-colors duration-150 hover:duration-0\";\n\nexport const LIST_HOVER_TRANSITION = \"transition-none\";\n\nexport const OVERLAY_MOTION =\n  \"data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-100\";\n",
       "type": "registry:ui",
       "target": "components/ui/motion.ts"
     }
