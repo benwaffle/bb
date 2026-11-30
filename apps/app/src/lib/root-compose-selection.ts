@@ -4,42 +4,20 @@ import {
   readThreadCreationPlacement,
   type ThreadCreationPlacement,
 } from "./thread-creation-placement";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { PERSONAL_PROJECT_ID } from "@bb/domain";
 import { createTabScopedStorage } from "./browser-storage";
 
-const ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY = "bb.root-compose.project-id";
-
-function parseStoredProjectId(
-  storedValue: string | null,
-  initialValue: string | null,
-): string | null {
-  return storedValue && storedValue.length > 0 ? storedValue : initialValue;
-}
-
-const rootComposeProjectIdStorage = createTabScopedStorage<string | null>(
-  {
-    parse: parseStoredProjectId,
-    serialize: (value) => value ?? "",
-  },
-  { persistInitialValue: true },
-);
-
-const rootComposeStoredProjectIdAtom = atomWithStorage<string | null>(
-  ROOT_COMPOSE_PROJECT_ID_STORAGE_KEY,
-  null,
-  rootComposeProjectIdStorage,
-  { getOnInit: true },
-);
-
+const rootComposeVisitProjectIdAtom = atom<string | null>(null);
 const rootComposeProjectChosenAtom = atom(false);
+const rootComposeMountCountAtom = atom(0);
 const rootComposeProjectIdAtom = atom(
-  (get) => get(rootComposeStoredProjectIdAtom) ?? PERSONAL_PROJECT_ID,
+  (get) => get(rootComposeVisitProjectIdAtom) ?? PERSONAL_PROJECT_ID,
   (_get, set, projectId: string) => {
     set(rootComposeProjectChosenAtom, true);
-    set(rootComposeStoredProjectIdAtom, projectId);
+    set(rootComposeVisitProjectIdAtom, projectId);
   },
 );
 
@@ -47,19 +25,38 @@ function createImportedProjectDefault(store: ReturnType<typeof useStore>) {
   let lastDefault: string | null = null;
   return (projectId: string) => {
     if (
-      store.get(rootComposeStoredProjectIdAtom) !== lastDefault ||
+      store.get(rootComposeVisitProjectIdAtom) !== lastDefault ||
       store.get(rootComposeProjectChosenAtom)
     )
       return;
-    store.set(rootComposeStoredProjectIdAtom, projectId);
+    store.set(rootComposeVisitProjectIdAtom, projectId);
     lastDefault = projectId;
   };
 }
 
 export function useImportedProjectDefault() {
   const store = useStore();
-  useAtomValue(rootComposeStoredProjectIdAtom);
+  useAtomValue(rootComposeVisitProjectIdAtom);
   return useMemo(() => createImportedProjectDefault(store), [store]);
+}
+
+function endRootComposeVisitWhenUnmounted(
+  store: ReturnType<typeof useStore>,
+): void {
+  if (store.get(rootComposeMountCountAtom) > 0) return;
+  store.set(rootComposeVisitProjectIdAtom, null);
+  store.set(rootComposeProjectChosenAtom, false);
+}
+
+export function useRootComposeVisit(): void {
+  const store = useStore();
+  useEffect(() => {
+    store.set(rootComposeMountCountAtom, (count) => count + 1);
+    return () => {
+      store.set(rootComposeMountCountAtom, (count) => count - 1);
+      queueMicrotask(() => endRootComposeVisitWhenUnmounted(store));
+    };
+  }, [store]);
 }
 
 const rootComposeReuseEnvironmentAtom = atomWithStorage<string | null>(
