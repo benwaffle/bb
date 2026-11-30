@@ -29,6 +29,8 @@ function toThreadBackgroundTask(
     description: item.description,
     taskStatus: item.taskStatus,
     stoppable: item.stoppable === true,
+    command: item.command ?? null,
+    output: item.output ?? null,
   };
 }
 
