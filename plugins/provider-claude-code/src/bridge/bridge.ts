@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { experimental_selectedSkillMentions as selectedSkillMentions } from "@get-bb/plugin-sdk/provider-bridge";
+import { readBackgroundCommandOutputTail } from "./background-command-output.js";
 import { ClaudeContextUsageCollector } from "./context-usage.js";
 import { readIsolatedClaudeContextUsage } from "./context-usage-probe.js";
 
@@ -290,6 +291,7 @@ interface ThreadSession {
   streamEnded: boolean;
   translator: ClaudeDeltaTranslator;
   checkMcpServerStatusAfterTurn: boolean;
+  backgroundCommandOutputPoll: ReturnType<typeof setInterval> | null;
   pendingInteractiveRequests: Map<string | number, PendingInteractiveRequest>;
   permissionEscalationByAgentId: Map<string, PermissionEscalation | null>;
   permissionEscalationByPromptId: Map<string, PermissionEscalation | null>;
@@ -459,6 +461,7 @@ function requireSkillPluginsRoot(): string {
 }
 
 const THREAD_STOP_CLOSE_TIMEOUT_MS = 4_000;
+const BACKGROUND_COMMAND_OUTPUT_POLL_MS = 1_000;
 const CLAUDE_CHROME_SETTING_RESTART_REASON = "Claude in Chrome setting changed";
 
 const { send, sendResult, sendError } = createBridgeIo<
@@ -1240,6 +1243,7 @@ function createThreadSession(attachment: ThreadAttachment): ThreadSession {
     sandboxEnabled: attachment.sessionOptions.sandbox?.enabled === true,
     commandDescriptionsEnabled:
       attachment.liveSettings.commandDescriptionsEnabled,
+    readBackgroundCommandOutput: readBackgroundCommandOutputTail,
   });
   translator.configureInjectedTools(
     (attachment.sessionConstructionConfig.dynamicTools ?? []).map((tool) => ({
@@ -1264,6 +1268,7 @@ function createThreadSession(attachment: ThreadAttachment): ThreadSession {
     streamEnded: false,
     translator,
     checkMcpServerStatusAfterTurn: false,
+    backgroundCommandOutputPoll: null,
     pendingInteractiveRequests: new Map(),
     permissionEscalationByAgentId: new Map(),
     permissionEscalationByPromptId: new Map(),
@@ -1778,6 +1783,7 @@ function createOnSdkMessage(
       threadSession.commandListGeneration += 1;
       publishProviderCommands(threadSession, message.commands);
     }
+    ensureBackgroundCommandOutputPolling(threadSession, args.threadIdRef);
     if (
       message.type === "result" &&
       threadSession.checkMcpServerStatusAfterTurn
@@ -1865,6 +1871,49 @@ function createOnSdkMessage(
   };
 }
 
+function stopBackgroundCommandOutputPolling(
+  threadSession: ThreadSession,
+): void {
+  if (threadSession.backgroundCommandOutputPoll !== null) {
+    clearInterval(threadSession.backgroundCommandOutputPoll);
+    threadSession.backgroundCommandOutputPoll = null;
+  }
+}
+
+function ensureBackgroundCommandOutputPolling(
+  threadSession: ThreadSession,
+  threadIdRef: { current: string },
+): void {
+  if (
+    threadSession.backgroundCommandOutputPoll !== null ||
+    !threadSession.translator.hasStreamingBackgroundCommands(
+      threadIdRef.current,
+    )
+  ) {
+    return;
+  }
+  const poll = setInterval(() => {
+    const threadId = threadIdRef.current;
+    if (
+      threadSession.closing ||
+      threadSession.streamEnded ||
+      threadSession.attachment.residentSession !== threadSession
+    ) {
+      stopBackgroundCommandOutputPolling(threadSession);
+      return;
+    }
+    sendThreadDeltas(
+      threadId,
+      threadSession.translator.pollBackgroundCommandOutput(threadId),
+    );
+    if (!threadSession.translator.hasStreamingBackgroundCommands(threadId)) {
+      stopBackgroundCommandOutputPolling(threadSession);
+    }
+  }, BACKGROUND_COMMAND_OUTPUT_POLL_MS);
+  poll.unref();
+  threadSession.backgroundCommandOutputPoll = poll;
+}
+
 function createOnSdkDone(
   args: CreateSdkCallbackArgs,
 ): (error?: unknown) => void {
@@ -1882,6 +1931,7 @@ function createOnSdkDone(
         args.threadIdRef.current,
       ),
     );
+    stopBackgroundCommandOutputPolling(threadSession);
     resolvePendingSessionWork(
       threadSession,
       "Claude SDK stream ended before pending work completed",

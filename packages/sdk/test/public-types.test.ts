@@ -424,6 +424,7 @@ type ExpectedThreadsKey =
   | "context"
   | "archive"
   | "archiveAll"
+  | "backgroundCommands"
   | "cancelPlan"
   | "childSummary"
   | "clearContext"

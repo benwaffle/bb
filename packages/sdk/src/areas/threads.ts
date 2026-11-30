@@ -1,5 +1,6 @@
 import type { OperationResponse } from "@bb/server-contract";
 import {
+  isBackgroundCommandTaskType,
   type PromptInput,
   type PendingInteraction,
   type PendingInteractionResolution,
@@ -268,6 +269,9 @@ export type ThreadTabsResult = ThreadTabsResponse;
 export type ThreadBackgroundTaskListResult = ThreadBackgroundTasksResponse;
 export type ThreadBackgroundTaskStopResult = OperationResponse;
 export type ThreadEnvironmentLinksResult = ThreadEnvironmentLinksResponse;
+export interface ThreadBackgroundCommandsResult {
+  commands: ThreadBackgroundTasksResponse["backgroundTasks"];
+}
 export type ThreadTabsUpdateResult = ThreadTabsResponse;
 export type ThreadStorageFilesResult = ThreadStorageFileListResponse;
 export type ThreadStorageLocationResult = ThreadStorageLocationResponse;
@@ -798,6 +802,15 @@ export interface ThreadsArea {
   experimental_environments: ThreadEnvironmentsArea;
   childSummary(args: ThreadStatusArgs): Promise<ThreadChildSummaryResult>;
   compact(args: ThreadActionArgs): Promise<ThreadCompactResult>;
+  /**
+   * List the shell commands still running in the background for a thread:
+   * the command entries of `experimental_backgroundTasks.list`, each with the
+   * exact command line when the provider reported it and its latest output
+   * tail.
+   */
+  backgroundCommands(
+    args: ThreadStatusArgs,
+  ): Promise<ThreadBackgroundCommandsResult>;
   cancelPlan(args: ThreadActionArgs): Promise<ThreadBannerActionResult>;
   clearContext(args: ThreadActionArgs): Promise<ThreadBannerActionResult>;
   clearGoal(args: ThreadActionArgs): Promise<ThreadBannerActionResult>;
@@ -2031,6 +2044,14 @@ export function createThreadsArea(args: CreateSdkAreaArgs): ThreadsArea {
     tabs,
     experimental_backgroundTasks: backgroundTasks,
     experimental_environments: environments,
+    async backgroundCommands(input) {
+      const { backgroundTasks: tasks } = await backgroundTasks.list(input);
+      return {
+        commands: tasks.filter((task) =>
+          isBackgroundCommandTaskType(task.taskType),
+        ),
+      };
+    },
     async context(input) {
       return transport.readJson(
         transport.api.v1.threads[":id"].context.$get(

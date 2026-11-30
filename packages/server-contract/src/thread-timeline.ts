@@ -613,6 +613,8 @@ export const timelineWorkflowWorkRowSchema = timelineWorkRowBaseSchema.extend({
   error: z.string().nullable(),
   /** What a background script is doing; null for every other task. */
   script: timelineBackgroundScriptSchema.nullable(),
+  command: z.string().nullable(),
+  output: z.string().nullable(),
   completedAt: z.number().nullable(),
   ...timelineRowPresentationField,
 });

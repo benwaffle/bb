@@ -23,6 +23,8 @@ function backgroundTaskItem(args: {
   id: string;
   description: string;
   stoppable: boolean;
+  command?: string;
+  output?: string;
 }): ThreadEventBackgroundTaskItem {
   return {
     type: "backgroundTask",
@@ -35,6 +37,8 @@ function backgroundTaskItem(args: {
     skipTranscript: false,
     foreground: false,
     ...(args.stoppable ? { stoppable: true as const } : {}),
+    ...(args.command === undefined ? {} : { command: args.command }),
+    ...(args.output === undefined ? {} : { output: args.output }),
   };
 }
 
@@ -60,6 +64,8 @@ function seedBackgroundTaskFixture(
       id: "bg-dev-server",
       description: "Run the dev server",
       stoppable: true,
+      command: "pnpm dev",
+      output: "ready on :3000\n",
     }),
     backgroundTaskItem({
       id: "bg-watcher",
@@ -125,7 +131,7 @@ function stopRequest(
 }
 
 describe("public thread background tasks", () => {
-  it("lists only running tasks and says which can be stopped", async () => {
+  it("lists only running tasks with their command line and output, and says which can be stopped", async () => {
     await withTestHarness(async (harness) => {
       const fixture = seedBackgroundTaskFixture(harness);
 
@@ -142,6 +148,8 @@ describe("public thread background tasks", () => {
             description: "Run the dev server",
             taskStatus: "running",
             stoppable: true,
+            command: "pnpm dev",
+            output: "ready on :3000\n",
           },
           {
             itemId: "bg-watcher",
@@ -149,8 +157,51 @@ describe("public thread background tasks", () => {
             description: "Watch CI",
             taskStatus: "running",
             stoppable: false,
+            command: null,
+            output: null,
           },
         ],
+      });
+    });
+  });
+
+  it("lists a background script with the end of what it printed as its output", async () => {
+    await withTestHarness(async (harness) => {
+      const fixture = seedBackgroundTaskFixture(harness);
+      seedEvent(harness.deps, {
+        threadId: fixture.threadId,
+        environmentId: fixture.environmentId,
+        providerThreadId: "provider-thread-1",
+        sequence: 10,
+        type: "item/started",
+        scope: turnScope("turn-1"),
+        data: {
+          providerThreadId: "provider-thread-1",
+          item: {
+            ...backgroundTaskItem({
+              id: "bg-script",
+              description: "Counting ticks",
+              stoppable: true,
+            }),
+            taskType: "local_script",
+            script: { jobId: "j_1", outputTail: "tick 1\ntick 2\n" },
+          },
+        },
+      });
+
+      const response = await harness.app.request(
+        `/api/v1/threads/${fixture.threadId}/background-tasks`,
+      );
+
+      const body = (await readJson(response)) as {
+        backgroundTasks: { itemId: string; output: string | null }[];
+      };
+      expect(
+        body.backgroundTasks.find((task) => task.itemId === "bg-script"),
+      ).toMatchObject({
+        taskType: "local_script",
+        command: null,
+        output: "tick 1\ntick 2\n",
       });
     });
   });

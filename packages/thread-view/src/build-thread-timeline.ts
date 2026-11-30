@@ -362,6 +362,8 @@ function buildWorkflowWorkRow(
             outputBytes: message.script.outputBytes ?? 0,
             result: message.script.result ?? null,
           },
+    command: message.command,
+    output: message.output,
     completedAt: message.completedAt,
     ...rowPresentation(message),
   };

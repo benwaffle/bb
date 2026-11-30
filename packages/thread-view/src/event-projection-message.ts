@@ -489,6 +489,8 @@ export interface EventProjectionWorkflowMessage
   summary: string | null;
   error: string | null;
   script: BackgroundScriptSnapshot | null;
+  command: string | null;
+  output: string | null;
   completedAt: number | null;
 }
 

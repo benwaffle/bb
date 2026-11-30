@@ -75,6 +75,8 @@ export const deltaBackgroundTaskShapeSchema = z.object({
   outputFile: z.string().optional(),
   script: backgroundScriptSnapshotSchema.optional(),
   stoppable: z.literal(true).optional(),
+  command: z.string().optional(),
+  output: z.string().optional(),
 });
 export type DeltaBackgroundTaskShape = z.infer<
   typeof deltaBackgroundTaskShapeSchema
