@@ -326,6 +326,62 @@ describe("bb thread action command output", () => {
     });
   });
 
+  it("bb thread background lists running background commands with task id, command line, and latest output", async () => {
+    const getBackgroundTasks = vi.fn(async () => ({
+      backgroundTasks: [
+        {
+          itemId: "task:b0i8hik1l",
+          taskType: "local_bash",
+          description: "Count ticks",
+          taskStatus: "running",
+          stoppable: true,
+          command: "for i in $(seq 1 100); do echo tick $i; sleep 1; done",
+          output: "tick 1\ntick 2\n",
+        },
+        {
+          itemId: "task:agent",
+          taskType: "local_agent",
+          description: "Review the diff",
+          taskStatus: "running",
+          stoppable: true,
+          command: null,
+          output: null,
+        },
+      ],
+    }));
+    stubServerApi({
+      "v1.threads.:id.background-tasks.$get": getBackgroundTasks,
+    });
+
+    await runCommand(["thread", "background", "thread-bg"], register);
+
+    expect(getBackgroundTasks).toHaveBeenCalledWith(
+      expect.objectContaining({ param: { id: "thread-bg" } }),
+    );
+    const output = collectLogLines(vi.mocked(console.log)).join("\n");
+    expect(output).toContain("task:b0i8hik1l");
+    expect(output).toContain(
+      "for i in $(seq 1 100); do echo tick $i; sleep 1; done",
+    );
+    expect(output).toContain("tick 2");
+    expect(output).not.toContain("Count ticks");
+    expect(output).not.toContain("Review the diff");
+  });
+
+  it("bb thread background reports when nothing is running", async () => {
+    stubServerApi({
+      "v1.threads.:id.background-tasks.$get": vi.fn(async () => ({
+        backgroundTasks: [],
+      })),
+    });
+
+    await runCommand(["thread", "background", "thread-bg"], register);
+
+    expect(collectLogLines(vi.mocked(console.log))).toContain(
+      "Thread thread-bg has no running background commands",
+    );
+  });
+
   it("bb thread stop reports a stop that is still in progress and exits 0", async () => {
     stubServerApi({
       "v1.threads.:id.stop.$post": vi.fn(async () => ({

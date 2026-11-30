@@ -575,6 +575,8 @@ function itemRecordMessages(
           summary: item.summary ?? null,
           error: item.error ?? null,
           script: item.script ?? null,
+          command: item.command ?? null,
+          output: item.output ?? null,
           completedAt: record.completion?.createdAt ?? null,
         },
       ];
