@@ -23,7 +23,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("settles a refreshed automatic group without retaining or animating its stale body", () => {
+it("settles a refreshed automatic group without retaining its stale body, and toggles it instantly", () => {
   vi.useFakeTimers();
   const row = (autoExpanded: boolean, text: string) => (
     <ExpandableTimelineRow
@@ -45,11 +45,11 @@ it("settles a refreshed automatic group without retaining or animating its stale
 
   fireEvent.click(screen.getByRole("button", { name: "Commands" }));
   expect(screen.getByText("Three completed commands")).toBeTruthy();
-  expect(region.style.transitionDuration).toBe("");
+  expect(region.style.transitionDuration).toBe("0s");
   fireEvent.click(screen.getByRole("button", { name: "Commands" }));
-  expect(screen.getByText("Three completed commands")).toBeTruthy();
   act(() => {
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(0);
   });
   expect(screen.queryByText("Three completed commands")).toBeNull();
+  expect(region.style.transitionDuration).toBe("0s");
 });
