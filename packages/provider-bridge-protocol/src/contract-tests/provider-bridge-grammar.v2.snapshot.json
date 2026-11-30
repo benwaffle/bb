@@ -202,7 +202,9 @@
       "summary": "optional",
       "error": "optional",
       "outputFile": "optional",
-      "stoppable": "optional"
+      "stoppable": "optional",
+      "command": "optional",
+      "output": "optional"
     },
     "command": {
       "type": "required",

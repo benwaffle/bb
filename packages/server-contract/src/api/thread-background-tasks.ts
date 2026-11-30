@@ -8,6 +8,8 @@ export const threadBackgroundTaskSchema = z
     description: z.string(),
     taskStatus: backgroundTaskStatusSchema,
     stoppable: z.boolean(),
+    command: z.string().nullable(),
+    output: z.string().nullable(),
   })
   .strict();
 export type ThreadBackgroundTask = z.infer<typeof threadBackgroundTaskSchema>;

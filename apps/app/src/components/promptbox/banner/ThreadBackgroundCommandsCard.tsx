@@ -7,6 +7,7 @@ import {
   PromptStackCard,
 } from "@/components/promptbox/banner/PromptStackCard";
 import { LiveDurationText } from "@/components/thread/timeline/LiveDurationText";
+import { ShellCommandHighlight } from "@/components/ui/shell-command-highlight";
 import { Icon } from "@bb/shared-ui/icon";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
@@ -26,6 +27,9 @@ import {
 
 const BODY_ID = "thread-background-commands-card-body";
 const TOGGLE_ID = "thread-background-commands-card-toggle";
+const COMMAND_CLAMP_LINES = 3;
+const COMMAND_CLAMP_CHARACTERS = 200;
+const OUTPUT_TAIL_LINES = 8;
 const COMPACT_PROMPT_SHELL_MAX_WIDTH_REM = 34;
 const DEFAULT_ROOT_FONT_SIZE_PX = 16;
 
@@ -82,14 +86,69 @@ function backgroundActivityModel(row: TimelineWorkflowWorkRow): string | null {
   return isBackgroundAgentTaskType(row.taskType) ? row.model : null;
 }
 
+function backgroundActivityCommandLine(
+  row: TimelineWorkflowWorkRow,
+): string | null {
+  return isBackgroundAgentTaskType(row.taskType) ? null : row.command;
+}
+
+function backgroundActivityText(row: TimelineWorkflowWorkRow): string {
+  return backgroundActivityCommandLine(row) ?? row.description;
+}
+
 function backgroundActivityAriaLabel(
   row: TimelineWorkflowWorkRow,
   label = backgroundActivityDisplay(row).label,
 ): string {
   const model = backgroundActivityModel(row);
-  return model
-    ? `${label}: ${row.description} · Model ${model}`
-    : `${label}: ${row.description}`;
+  const text = backgroundActivityText(row);
+  return model ? `${label}: ${text} · Model ${model}` : `${label}: ${text}`;
+}
+
+function backgroundCommandOutputTail(
+  row: TimelineWorkflowWorkRow,
+): string | null {
+  if (isBackgroundAgentTaskType(row.taskType)) {
+    return null;
+  }
+  const output = row.output?.replace(/\s+$/u, "") ?? "";
+  if (output.length === 0) {
+    return null;
+  }
+  return output.split("\n").slice(-OUTPUT_TAIL_LINES).join("\n");
+}
+
+function hasBackgroundActivityDetail(row: TimelineWorkflowWorkRow): boolean {
+  return (
+    backgroundActivityCommandLine(row) !== null ||
+    backgroundCommandOutputTail(row) !== null
+  );
+}
+
+function isLongBackgroundActivityText(text: string): boolean {
+  return (
+    text.split("\n").length > COMMAND_CLAMP_LINES ||
+    text.length > COMMAND_CLAMP_CHARACTERS
+  );
+}
+
+function BackgroundCommandOutputTail({
+  row,
+}: {
+  row: TimelineWorkflowWorkRow;
+}) {
+  const tail = backgroundCommandOutputTail(row);
+  if (tail === null) {
+    return null;
+  }
+  return (
+    <pre
+      aria-label={`Background command output: ${backgroundActivityText(row)}`}
+      className="ml-5 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/60 bg-card px-2 py-1 font-mono text-2xs leading-tight text-muted-foreground"
+    >
+      {tail}
+    </pre>
+  );
 }
 
 function compactBackgroundActivityLabel(
@@ -111,6 +170,7 @@ function compactBackgroundActivityLabel(
 function BackgroundActivitySummary({ row }: { row: TimelineWorkflowWorkRow }) {
   const display = backgroundActivityDisplay(row);
   const model = backgroundActivityModel(row);
+  const text = backgroundActivityText(row);
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1 text-left">
       <span
@@ -122,10 +182,14 @@ function BackgroundActivitySummary({ row }: { row: TimelineWorkflowWorkRow }) {
         {display.runningPrefix}
       </span>
       <span
-        className={cn("min-w-0 truncate", activityTextClass("active"))}
-        title={row.description}
+        className={cn(
+          "min-w-0 truncate",
+          backgroundActivityCommandLine(row) !== null && "font-mono",
+          activityTextClass("active"),
+        )}
+        title={text}
       >
-        {row.description}
+        {text}
       </span>
       {model ? (
         <span
@@ -154,7 +218,7 @@ function StopBackgroundActivityButton({
     <button
       type="button"
       className="relative cursor-pointer rounded-sm text-muted-foreground underline decoration-transparent underline-offset-2 transition-colors after:absolute after:-inset-x-1.5 after:-inset-y-2 after:content-[''] hover:text-destructive-text hover:decoration-current focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      aria-label={`Stop ${label}: ${row.description}`}
+      aria-label={`Stop ${label}: ${backgroundActivityText(row)}`}
       onClick={() => onStop(row)}
     >
       Stop
@@ -181,6 +245,91 @@ function BackgroundActivityTrailing({
         </>
       ) : null}
     </span>
+  );
+}
+
+function BackgroundActivityRow({
+  row,
+  isCompact,
+  isExpanded,
+  onStop,
+}: {
+  row: TimelineWorkflowWorkRow;
+  isCompact: boolean;
+  isExpanded: boolean;
+  onStop: (row: TimelineWorkflowWorkRow) => void;
+}) {
+  const [showsFullText, setShowsFullText] = useState(false);
+  const display = backgroundActivityDisplay(row);
+  const model = backgroundActivityModel(row);
+  const commandLine = backgroundActivityCommandLine(row);
+  const text = backgroundActivityText(row);
+  const isLongText = isLongBackgroundActivityText(text);
+  const clampsText = isLongText && !showsFullText;
+  const textId = `${BODY_ID}-text-${row.id}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-1 px-3 py-0.5">
+      <div
+        className={cn(
+          "flex min-w-0 gap-1.5 text-xs",
+          isCompact || commandLine !== null ? "items-start" : "items-center",
+        )}
+      >
+        <span className="flex h-[1lh] shrink-0 items-center">
+          <Icon
+            name={display.icon}
+            className="size-3.5 text-muted-foreground/60"
+            aria-hidden="true"
+          />
+        </span>
+        {commandLine !== null ? (
+          <ShellCommandHighlight
+            id={textId}
+            command={commandLine}
+            title={commandLine}
+            flowingLines
+            className={cn(
+              "min-w-0 flex-1 whitespace-pre-wrap font-mono [overflow-wrap:anywhere]",
+              clampsText && "line-clamp-3",
+            )}
+          />
+        ) : (
+          <span
+            id={textId}
+            className={cn(
+              "min-w-0 flex-1 text-muted-foreground",
+              isCompact ? "line-clamp-2 break-all" : "truncate",
+            )}
+            title={row.description}
+          >
+            {row.description}
+          </span>
+        )}
+        {model ? (
+          <span
+            className="shrink-0 whitespace-nowrap font-mono text-2xs text-subtle-foreground"
+            title={`Model: ${model}`}
+          >
+            {model}
+          </span>
+        ) : null}
+        {isExpanded ? (
+          <BackgroundActivityTrailing row={row} onStop={onStop} />
+        ) : null}
+      </div>
+      {commandLine !== null && isLongText ? (
+        <button
+          type="button"
+          aria-expanded={showsFullText}
+          aria-controls={textId}
+          onClick={() => setShowsFullText((value) => !value)}
+          className="ml-5 self-start rounded-sm text-2xs font-medium text-subtle-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          {showsFullText ? "Show less" : "Show full command"}
+        </button>
+      ) : null}
+      <BackgroundCommandOutputTail row={row} />
+    </div>
   );
 }
 
@@ -224,9 +373,12 @@ export function ThreadBackgroundCommandsCard({
     return null;
   }
   const isCompact = isCompactCard ?? isCompactViewport;
-  const canExpand = commands.length > 1 || isCompact;
+  const hasMore = commands.length > 1;
+  const canExpand =
+    hasMore || isCompact || commands.some(hasBackgroundActivityDetail);
   const summaryLabel = compactBackgroundActivityLabel(commands);
-  const showNewestInSummary = !isCompact && !isExpanded;
+  const showsSingleSummary = !hasMore && !isCompact;
+  const showNewestInSummary = hasMore && !isCompact && !isExpanded;
   const newestDisplay = backgroundActivityDisplay(newest);
   const groupLabel = backgroundActivityGroupLabel(commands);
 
@@ -250,9 +402,11 @@ export function ThreadBackgroundCommandsCard({
             aria-expanded={isExpanded}
             aria-controls={BODY_ID}
             aria-label={
-              showNewestInSummary
-                ? `${summaryLabel}: ${newest.description}`
-                : summaryLabel
+              showsSingleSummary
+                ? backgroundActivityAriaLabel(newest, groupLabel)
+                : showNewestInSummary
+                  ? `${summaryLabel}: ${backgroundActivityText(newest)}`
+                  : summaryLabel
             }
             ref={triggerRef}
             onClick={onTriggerClick}
@@ -266,35 +420,39 @@ export function ThreadBackgroundCommandsCard({
               className={activityIconClass("active", "size-3.5 shrink-0")}
               aria-hidden="true"
             />
-            <span className="flex min-w-0 flex-1 items-center gap-1 text-left">
-              <span
-                className={cn(
-                  "min-w-0 truncate font-medium",
-                  showNewestInSummary && "shrink-0",
-                )}
-              >
-                {summaryLabel}
+            {showsSingleSummary ? (
+              <BackgroundActivitySummary row={newest} />
+            ) : (
+              <span className="flex min-w-0 flex-1 items-center gap-1 text-left">
+                <span
+                  className={cn(
+                    "min-w-0 truncate font-medium",
+                    showNewestInSummary && "shrink-0",
+                  )}
+                >
+                  {summaryLabel}
+                </span>
+                {showNewestInSummary ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={activityMetaClass("active")}
+                    >
+                      ·
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 truncate",
+                        activityMetaClass("active"),
+                      )}
+                      title={backgroundActivityText(newest)}
+                    >
+                      {backgroundActivityText(newest)}
+                    </span>
+                  </>
+                ) : null}
               </span>
-              {showNewestInSummary ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className={activityMetaClass("active")}
-                  >
-                    ·
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 truncate",
-                      activityMetaClass("active"),
-                    )}
-                    title={newest.description}
-                  >
-                    {newest.description}
-                  </span>
-                </>
-              ) : null}
-            </span>
+            )}
             <PromptStackHoverChevron isExpanded={isExpanded} />
           </button>
         ) : (
@@ -322,48 +480,19 @@ export function ThreadBackgroundCommandsCard({
           collapseRef={collapseRef}
           onCollapse={onCollapseClick}
         >
-          <div className="flex flex-col gap-0.5 py-1">
-            {commands.map((row) => {
-              const display = backgroundActivityDisplay(row);
-              const model = backgroundActivityModel(row);
-              return (
-                <div
-                  key={row.id}
-                  className={cn(
-                    "flex min-w-0 gap-1.5 px-3 py-0.5 text-xs",
-                    isCompact ? "items-start" : "items-center",
-                  )}
-                >
-                  <span className="flex h-[1lh] shrink-0 items-center">
-                    <Icon
-                      name={display.icon}
-                      className="size-3.5 text-muted-foreground/60"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 text-muted-foreground",
-                      isCompact ? "line-clamp-2 break-all" : "truncate",
-                    )}
-                    title={row.description}
-                  >
-                    {row.description}
-                  </span>
-                  {model ? (
-                    <span
-                      className="shrink-0 whitespace-nowrap font-mono text-2xs text-subtle-foreground"
-                      title={`Model: ${model}`}
-                    >
-                      {model}
-                    </span>
-                  ) : null}
-                  {isExpanded ? (
-                    <BackgroundActivityTrailing row={row} onStop={onStop} />
-                  ) : null}
-                </div>
-              );
-            })}
+          <div
+            data-testid="thread-background-commands-card-rows"
+            className="flex max-h-80 flex-col gap-1 overflow-y-auto overscroll-contain py-1"
+          >
+            {commands.map((row) => (
+              <BackgroundActivityRow
+                key={row.id}
+                row={row}
+                isCompact={isCompact}
+                isExpanded={isExpanded}
+                onStop={onStop}
+              />
+            ))}
           </div>
         </AnimatedDisclosureBody>
       ) : null}
