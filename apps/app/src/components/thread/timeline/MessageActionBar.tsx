@@ -64,6 +64,7 @@ interface MessageActionBarProps {
   onCopyLink?: () => void;
   onEdit?: () => void;
   onFork?: () => void;
+  onForkFromHere?: () => void;
   disabled?: boolean;
   pluginActions?: readonly ThreadTimelinePluginMessageAction[];
   metadata?: ReactNode;
@@ -74,6 +75,7 @@ interface MessageOverflowAction {
   plugin?: { pluginId: string | null; icon: string | null };
   key?: string;
   label: string;
+  title?: string;
   onSelect: () => void;
   disabled?: boolean;
   copyText?: string;
@@ -100,6 +102,9 @@ function MessageActionIcon({
     <Icon name={action.icon} className={className} aria-hidden={ariaHidden} />
   );
 }
+
+const FORK_FROM_HERE_TITLE =
+  "Start a new thread with the history before this message and this message in its composer, retaining workspace changes";
 
 const DESKTOP_ACTION_WIDTH_PX = 20;
 const TOUCH_ACTION_WIDTH_PX = 28;
@@ -285,6 +290,7 @@ function MessageActionMenuItems({
       disabled={action.disabled}
       onSelect={action.onSelect}
       textValue={action.label}
+      title={action.title}
     >
       <MessageActionIcon action={action} ariaHidden="true" />
       {action.label}
@@ -318,6 +324,7 @@ export function MessageActionBar({
   onCopyLink,
   onEdit,
   onFork,
+  onForkFromHere,
   disabled,
   pluginActions = [],
   metadata,
@@ -395,6 +402,17 @@ export function MessageActionBar({
             icon: "Fork" as const,
             label: "Fork into new thread",
             onSelect: onFork,
+            disabled,
+          },
+        ]
+      : []),
+    ...(onForkFromHere
+      ? [
+          {
+            icon: "Fork" as const,
+            label: "Fork from here",
+            title: FORK_FROM_HERE_TITLE,
+            onSelect: onForkFromHere,
             disabled,
           },
         ]

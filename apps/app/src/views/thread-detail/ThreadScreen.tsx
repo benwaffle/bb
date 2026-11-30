@@ -616,6 +616,7 @@ export function ThreadScreen({
           leadingContent={timelineHost.leadingContent}
           consumerMessageActions={timelineHost.consumerMessageActions}
           onForkMessage={timelineHost.onForkMessage ?? undefined}
+          canForkFromUserMessages={composer !== null && thread.canEditMessages}
           onBackgroundCommand={timelineHost.onBackgroundCommand ?? undefined}
           onEditMessage={handleEditSentMessage}
           inlineMessageEditor={inlineMessageEditor}

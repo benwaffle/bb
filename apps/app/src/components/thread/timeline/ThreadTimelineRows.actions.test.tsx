@@ -574,6 +574,136 @@ describe("ThreadTimelineRows actions", () => {
     });
   });
 
+  describe("fork from here", () => {
+    const forkRows = (
+      latest: Partial<Parameters<typeof conversationRow>[0]> = {},
+    ) => [
+      conversationRow({
+        id: "first_user_message",
+        role: "user",
+        text: "Start the parser.",
+        sourceSeqStart: 2,
+      }),
+      conversationRow({
+        id: "agent_reply",
+        role: "assistant",
+        text: "Started.",
+        sourceSeqStart: 4,
+        sourceSeqEnd: 5,
+      }),
+      conversationRow({
+        id: "later_user_message",
+        role: "user",
+        text: "Now try the other parser.",
+        sourceSeqStart: 9,
+        ...latest,
+      }),
+    ];
+    const userMenuItems = (messageId: string) => {
+      const message = document.querySelector(
+        `[data-timeline-row-id="${messageId}"]`,
+      );
+      const trigger = message?.querySelector<HTMLElement>(
+        '[aria-label="Message actions"]',
+      );
+      if (!trigger) throw new Error(`no menu on ${messageId}`);
+      fireEvent.pointerDown(trigger);
+      return screen.queryAllByRole("menuitem").map((item) => item.textContent);
+    };
+
+    it("forks before a later user message with its text for the composer", () => {
+      const onForkMessage = vi.fn();
+      renderWithRouter(
+        <ThreadTimelineRows
+          timelineRows={forkRows()}
+          onForkMessage={onForkMessage}
+          canForkFromUserMessages
+          canSpawnChild
+          threadRuntimeDisplayStatus="idle"
+        />,
+      );
+      expect(userMenuItems("later_user_message")).toContain("Fork from here");
+      const item = screen.getByRole("menuitem", { name: "Fork from here" });
+      expect(item.getAttribute("title")).toContain("retaining workspace changes");
+      fireEvent.click(item);
+      expect(onForkMessage).toHaveBeenCalledWith({
+        sourceSeqEnd: 9,
+        composerInput: [
+          { type: "text", text: "Now try the other parser.", mentions: [] },
+        ],
+      });
+    });
+
+    it("is not offered on the first message, which has no earlier history", () => {
+      renderWithRouter(
+        <ThreadTimelineRows
+          timelineRows={forkRows()}
+          onForkMessage={vi.fn()}
+          canForkFromUserMessages
+          threadRuntimeDisplayStatus="idle"
+        />,
+      );
+      expect(userMenuItems("first_user_message")).not.toContain("Fork from here");
+    });
+
+    it("is offered on the first loaded message when older rows exist", () => {
+      renderWithRouter(
+        <ThreadTimelineRows
+          timelineRows={forkRows()}
+          hasOlderTimelineRows
+          onForkMessage={vi.fn()}
+          canForkFromUserMessages
+          threadRuntimeDisplayStatus="idle"
+        />,
+      );
+      expect(userMenuItems("first_user_message")).toContain("Fork from here");
+    });
+
+    const ineligible: [
+      string,
+      boolean,
+      Partial<Parameters<typeof conversationRow>[0]>,
+    ][] = [
+      ["the provider cannot fork at an earlier point", false, {}],
+      [
+        "a steer",
+        true,
+        { turnRequest: { isGrouped: false, kind: "steer", status: "accepted" } },
+      ],
+      [
+        "a grouped message",
+        true,
+        { turnRequest: { isGrouped: true, kind: "message", status: "accepted" } },
+      ],
+      [
+        "a message with images",
+        true,
+        {
+          attachments: {
+            webImages: 1,
+            localImages: 0,
+            localFiles: 0,
+            imageUrls: ["https://cdn.test/shot.png"],
+            localImagePaths: [],
+            localFilePaths: [],
+            localFileDetails: [],
+          },
+        },
+      ],
+    ];
+    it.each(ineligible)("is not offered for %s", (_label, canFork, latest) => {
+      renderWithRouter(
+        <ThreadTimelineRows
+          timelineRows={forkRows(latest)}
+          onForkMessage={vi.fn()}
+          canForkFromUserMessages={canFork}
+          threadRuntimeDisplayStatus="idle"
+        />,
+      );
+      expect(userMenuItems("later_user_message")).not.toContain("Fork from here");
+    });
+  });
+
   it("adds a copy action to a remote-image-only row", () => {
     const { container } = renderWithRouter(
       <ThreadTimelineRows

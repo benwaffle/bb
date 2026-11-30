@@ -4,9 +4,14 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { Thread } from "@bb/domain";
+import type { PromptInput, Thread } from "@bb/domain";
 import { sdk } from "@/lib/sdk";
-import { isThreadForkable, type AppCreateThreadRequest } from "@bb/client-core";
+import {
+  isThreadForkable,
+  promptInputToDraft,
+  type AppCreateThreadRequest,
+} from "@bb/client-core";
+import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
 import type { ThreadRoutePathArgs } from "@/lib/route-paths";
 import { threadDefaultExecutionOptionsQueryKey } from "@/hooks/queries/query-keys";
 import { findCachedProviderInfo } from "@/hooks/queries/system-queries";
@@ -22,6 +27,7 @@ interface UseForkThreadFromMessageArgs {
 
 interface ForkThreadFromMessageTarget {
   sourceSeqEnd: number;
+  composerInput: readonly PromptInput[];
 }
 
 type ForkThreadMutation = (
@@ -75,6 +81,13 @@ async function forkThreadFromMessage({
       sourceThreadId: source.id,
       startedOnBehalfOf: null,
     });
+    if (target.composerInput.length > 0) {
+      getPromptDraftAccessor({
+        kind: "thread",
+        projectId: fork.projectId,
+        threadId: fork.id,
+      }).seedIfEmpty(promptInputToDraft(target.composerInput));
+    }
     navigateInPaneRef.current({
       projectId: fork.projectId,
       threadId: fork.id,

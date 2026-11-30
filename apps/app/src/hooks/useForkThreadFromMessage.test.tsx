@@ -11,6 +11,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_EXECUTION_OPTIONS_QUERY_KEY } from "@/hooks/queries/query-keys";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
+import { getPromptDraftAccessor } from "./usePromptDraftStorage";
 import { useForkThreadFromMessage } from "./useForkThreadFromMessage";
 
 const mocks = vi.hoisted(() => ({
@@ -67,7 +68,14 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   vi.clearAllMocks();
+  window.localStorage.clear();
 });
+
+const FORK_DRAFT_SCOPE = {
+  kind: "thread",
+  projectId: "proj_source",
+  threadId: "thr_fork",
+} as const;
 
 describe("useForkThreadFromMessage", () => {
   it("creates an idle fork at the target sequence and opens it", async () => {
@@ -90,7 +98,7 @@ describe("useForkThreadFromMessage", () => {
     );
 
     await act(async () => {
-      await result.current({ sourceSeqEnd: 12 });
+      await result.current({ sourceSeqEnd: 12, composerInput: [] });
     });
 
     expect(mocks.spawn).toHaveBeenCalledTimes(1);
@@ -117,6 +125,54 @@ describe("useForkThreadFromMessage", () => {
     });
   });
 
+  it("leaves the earlier message unsent in the fork's composer", async () => {
+    mocks.spawn.mockResolvedValue(
+      makeThreadResponse({ id: "thr_fork", projectId: "proj_source" }),
+    );
+    const navigateInPane = vi.fn();
+    const { result } = renderHook(
+      () => useForkThreadFromMessage({ navigateInPane, sourceThread: makeThread() }),
+      { wrapper: Wrapper },
+    );
+
+    await act(async () => {
+      await result.current({
+        sourceSeqEnd: 9,
+        composerInput: [{ type: "text", text: "Try the other parser", mentions: [] }],
+      });
+    });
+
+    expect(mocks.spawn.mock.calls[0]?.[0]).toMatchObject({
+      input: [],
+      sourceSeqEnd: 9,
+    });
+    expect(getPromptDraftAccessor(FORK_DRAFT_SCOPE).getCurrent().text).toBe(
+      "Try the other parser",
+    );
+    expect(navigateInPane).toHaveBeenCalledWith({
+      projectId: "proj_source",
+      threadId: "thr_fork",
+    });
+  });
+
+  it("seeds no composer draft for a fork from an agent reply", async () => {
+    mocks.spawn.mockResolvedValue(
+      makeThreadResponse({ id: "thr_fork", projectId: "proj_source" }),
+    );
+    const { result } = renderHook(
+      () =>
+        useForkThreadFromMessage({
+          navigateInPane: vi.fn(),
+          sourceThread: makeThread(),
+        }),
+      { wrapper: Wrapper },
+    );
+    await act(async () => {
+      await result.current({ sourceSeqEnd: 9, composerInput: [] });
+    });
+    expect(getPromptDraftAccessor(FORK_DRAFT_SCOPE).getCurrent().text).toBe("");
+  });
+
   it("stays on the source thread when the fork is rejected", async () => {
     mocks.spawn.mockRejectedValue(new Error("fork_source_session_unavailable"));
     const navigateInPane = vi.fn();
@@ -130,7 +186,7 @@ describe("useForkThreadFromMessage", () => {
     );
 
     await act(async () => {
-      await result.current({ sourceSeqEnd: 4 });
+      await result.current({ sourceSeqEnd: 4, composerInput: [] });
     });
 
     expect(mocks.spawn).toHaveBeenCalledTimes(1);
@@ -151,7 +207,7 @@ describe("useForkThreadFromMessage", () => {
     expect(result.current).toBe(first);
 
     await act(async () => {
-      await first({ sourceSeqEnd: 3 });
+      await first({ sourceSeqEnd: 3, composerInput: [] });
     });
     expect(mocks.spawn.mock.calls[0]?.[0]).toMatchObject({
       sectionId: "sec_moved",
