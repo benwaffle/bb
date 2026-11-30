@@ -5,7 +5,7 @@ export function TimelineRowBodyPlaceholder() {
     <div
       role="status"
       aria-label="Loading"
-      className="animate-in fade-in-0 fill-mode-backwards delay-150 duration-200"
+      className="animate-in fade-in-0 fill-mode-backwards delay-150 duration-0"
     >
       <div className="space-y-1.5 rounded-lg border border-border bg-background px-3 py-3">
         <Skeleton className="h-3 w-full rounded-sm" />
