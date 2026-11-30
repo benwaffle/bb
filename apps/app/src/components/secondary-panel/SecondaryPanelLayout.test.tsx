@@ -319,7 +319,7 @@ describe("SecondaryPanelLayout", () => {
     });
     const panelGroup = screen.getByTestId("panel-group");
     const mainContent = screen.getByTestId("main-content");
-    expect(mainContent.parentElement?.classList).toContain("duration-[220ms]");
+    expect(mainContent.parentElement?.classList).toContain("duration-[160ms]");
     expect(mainContent.parentElement?.className).toContain(
       "motion-reduce:transition-none",
     );
@@ -333,7 +333,7 @@ describe("SecondaryPanelLayout", () => {
     act(() => frames.flushAll());
     expect(screen.getByTestId("panel").classList).toContain("duration-0");
     act(() => frames.flushAll());
-    expect(screen.getByTestId("panel").classList).toContain("duration-[220ms]");
+    expect(screen.getByTestId("panel").classList).toContain("duration-[160ms]");
   });
 
   it("settles mount-time panel state before enabling layout transitions", () => {
@@ -354,7 +354,7 @@ describe("SecondaryPanelLayout", () => {
       expect(group.style.getPropertyValue("--panel-collapse-duration")).toBe(
         "",
       );
-      const duration = ready ? "duration-[220ms]" : "duration-0";
+      const duration = ready ? "duration-[160ms]" : "duration-0";
       expect(
         screen.getByTestId("main-content").parentElement?.classList,
       ).toContain(duration);

@@ -792,7 +792,7 @@ describe("ThreadSecondaryPanel resize boundary", () => {
       const panel = toolbar.closest("[data-panel]");
       for (const element of [toolbar, handle, panel]) {
         expect(element?.classList).toContain(
-          ready ? "duration-[220ms]" : "duration-0",
+          ready ? "duration-[160ms]" : "duration-0",
         );
       }
     },
