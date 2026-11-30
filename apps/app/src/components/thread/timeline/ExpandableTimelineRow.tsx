@@ -355,7 +355,7 @@ function ExpandableTimelineRowComponent({
 
   const panel = (
     <ExpandablePanel
-      animate={manualExpansionOverride !== null || forceExpanded}
+      animate={false}
       intentHandlers={intentHandlers}
       isExpanded={isExpanded}
       onToggle={expandable ? handleToggle : undefined}
