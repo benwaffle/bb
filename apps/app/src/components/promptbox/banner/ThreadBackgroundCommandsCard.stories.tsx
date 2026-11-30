@@ -28,6 +28,27 @@ const single: TimelineWorkflowWorkRow[] = [
   }),
 ];
 
+const withOutput: TimelineWorkflowWorkRow[] = [
+  runningCommand({
+    id: "thr_fixture:bg:tick-a",
+    command:
+      "for i in $(seq 1 60); do echo \"$(date '+%H:%M:%S') A tick $i/60\"; sleep 10; done",
+    description: "Count A ticks",
+    output:
+      "16:30:08 A tick 1/60\n16:30:18 A tick 2/60\n16:30:28 A tick 3/60\n",
+    startedAt: Date.now() - 37_000,
+  }),
+  runningCommand({
+    id: "thr_fixture:bg:tick-b",
+    command:
+      "for i in $(seq 1 60); do echo \"$(date '+%H:%M:%S') B tick $i/60\"; sleep 10; done",
+    description: "Count B ticks",
+    output:
+      "16:30:01 B tick 1/60\n16:30:11 B tick 2/60\n16:30:21 B tick 3/60\n16:30:31 B tick 4/60\n",
+    startedAt: Date.now() - 44_000,
+  }),
+];
+
 const many: TimelineWorkflowWorkRow[] = [
   runningCommand({
     id: "thr_fixture:bg:dev-server",
@@ -53,6 +74,21 @@ const longCommand: TimelineWorkflowWorkRow[] = [
       "cd /Users/fixture/.bb/plugins/environment-git-worktree/host-data/worktrees/thr_fixture-1/bb/apps/app && (pnpm exec ladle serve --port 61234 > $TMPDIR/ladle.log 2>&1 &) ; for i in $(seq 1 40); do curl -s localhost:61234/meta.json >/dev/null && break; sleep 2; done",
     startedAt: Date.now() - 74_000,
   }),
+];
+
+const longScript = [
+  ...withOutput,
+  runningCommand({
+    id: "thr_fixture:bg:long-script",
+    command: Array.from(
+      { length: 40 },
+      (_, index) => `echo "migrating shard ${index + 1}" && sleep 2`,
+    ).join("\n"),
+    description: "Migrate every shard",
+    output: "migrating shard 1\nmigrating shard 2\n",
+    startedAt: Date.now() - 12_000,
+  }),
+  ...many,
 ];
 
 function ExpandableCard({
@@ -101,6 +137,22 @@ export function Overview() {
       >
         <ResponsiveStage>
           <ExpandableCard commands={many} startExpanded />
+        </ResponsiveStage>
+      </StoryRow>
+      <StoryRow
+        label="two commands with output (expanded)"
+        hint="each row: command line, elapsed time, Stop, then its last eight output lines"
+      >
+        <ResponsiveStage>
+          <ExpandableCard commands={withOutput} startExpanded />
+        </ResponsiveStage>
+      </StoryRow>
+      <StoryRow
+        label="long script among many (expanded)"
+        hint="command clamped to three lines with a per-row reveal; the body scrolls under a fixed header"
+      >
+        <ResponsiveStage>
+          <ExpandableCard commands={longScript} startExpanded />
         </ResponsiveStage>
       </StoryRow>
       <StoryRow
