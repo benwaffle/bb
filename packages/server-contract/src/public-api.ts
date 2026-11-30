@@ -463,6 +463,9 @@ type PathThreadInteractionId = {
 type PathThreadBackgroundTaskId = {
   param: { id: string; itemId: string };
 };
+type PathThreadCommandCallId = {
+  param: { id: string; callId: string };
+};
 
 export const publicApiRoutes = {
   promptHistory: {
@@ -1734,6 +1737,12 @@ export const publicApiRoutes = {
       path: "/threads/:id/background-tasks/:itemId/stop",
       method: "post",
       request: noRequest<PathThreadBackgroundTaskId>(),
+      response: jsonResponse<OperationResponse>(),
+    }),
+    backgroundCommand: defineRoute({
+      path: "/threads/:id/commands/:callId/background",
+      method: "post",
+      request: noRequest<PathThreadCommandCallId>(),
       response: jsonResponse<OperationResponse>(),
     }),
     open: defineRoute({
