@@ -433,6 +433,7 @@ export const threadEventItemSchema = z.discriminatedUnion("type", [
     aggregatedOutput: z.string().optional(),
     exitCode: z.number().optional(),
     durationMs: z.number().optional(),
+    backgroundable: z.literal(true).optional(),
     truncation: threadEventItemTruncationSchema.optional(),
     ...itemPresentationField,
     parentToolCallId: z.string().optional(),

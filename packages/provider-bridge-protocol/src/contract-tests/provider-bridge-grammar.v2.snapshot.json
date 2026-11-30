@@ -214,7 +214,8 @@
       "description": "optional",
       "aggregatedOutput": "optional",
       "exitCode": "optional",
-      "durationMs": "optional"
+      "durationMs": "optional",
+      "backgroundable": "optional"
     },
     "compaction": {
       "type": "required"
@@ -342,6 +343,7 @@
     "thread/resume",
     "thread/start",
     "thread/stop",
+    "thread/toolCall/background",
     "thread/unarchive",
     "turn/start",
     "turn/steer"

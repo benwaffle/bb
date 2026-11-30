@@ -63,6 +63,7 @@ function commandRow(output: string): TimelineRow {
     exitCode: 0,
     completedAt: 1,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }
