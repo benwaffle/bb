@@ -5,13 +5,13 @@ type PanelCollapseTransitionStyle = CSSProperties & {
 };
 
 export const PANEL_COLLAPSE_TRANSITION_CLASS =
-  "duration-[var(--panel-collapse-duration,220ms)] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
+  "duration-[var(--panel-collapse-duration,160ms)] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
 
 export function getPanelCollapseTransitionStyle(
   transitionsReady: boolean,
 ): PanelCollapseTransitionStyle {
   return {
-    "--panel-collapse-duration": transitionsReady ? "220ms" : "0ms",
+    "--panel-collapse-duration": transitionsReady ? "160ms" : "0ms",
   };
 }
 
