@@ -76,14 +76,21 @@ describe("onboarding project imports", () => {
   );
 
   it.each(["proj_existing", PERSONAL_PROJECT_ID])(
-    "preserves the returning choice %s",
+    "preserves a choice of %s made on this visit",
     async (selected) => {
-      window.localStorage.setItem("bb.root-compose.project-id", selected);
       const view = arrange();
+      act(() => view.result.current.selection[1](selected));
       await act(() => view.result.current.importProjects("host_local", repos));
       expect(view.result.current.selection[0]).toBe(selected);
     },
   );
+
+  it("ignores a project remembered by an earlier version of bb", async () => {
+    window.localStorage.setItem("bb.root-compose.project-id", "proj_existing");
+    const view = arrange();
+    await act(() => view.result.current.importProjects("host_local", repos));
+    expect(view.result.current.selection[0]).toBe("proj_docs-site");
+  });
 
   it("records how many selected projects imported before a failure and why it failed", async () => {
     createProject
