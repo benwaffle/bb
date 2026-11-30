@@ -59,6 +59,7 @@ import {
   type ThreadScreenPresentation,
 } from "@/views/thread-detail/ThreadScreen";
 import { openThread } from "@/lib/split-layout/openThread";
+import { useThreadTimelineBackgroundCommand } from "@/views/thread-detail/useThreadTimelineBackgroundCommand";
 
 export type PluginThreadChatProps = ThreadChatProps & {
   messageActions?: readonly RetiredThreadChatMessageAction[];
@@ -166,6 +167,10 @@ function PluginThreadChatBody({
       openThread({ navigate, ...target });
     },
     [navigate, paneNavigateInPane],
+  );
+  const onBackgroundCommand = useThreadTimelineBackgroundCommand(
+    threadId,
+    hasComposer,
   );
   const { isLocalDaemonHost } = useHostDaemon();
   const environmentQuery = useEnvironment(thread?.environmentId ?? null);
@@ -364,6 +369,7 @@ function PluginThreadChatBody({
                   : null,
               leadingContent: leadingContent ?? null,
               messageActionSurface: "embedded-chat",
+              onBackgroundCommand,
               onTitleAction: handleTimelineTitleAction,
               unreadDividerAutoScroll: unreadDividerState.autoScroll,
               unreadDividerPlacement: unreadDividerState.placement,

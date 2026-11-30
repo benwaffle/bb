@@ -381,6 +381,7 @@ export function classifyClaudeToolUse(args: {
               command.description !== null
                 ? { description: command.description }
                 : {}),
+              ...(command.background ? {} : { backgroundable: true as const }),
             },
             presentation: commandPresentation({
               ...command,

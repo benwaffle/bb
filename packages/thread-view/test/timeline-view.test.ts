@@ -93,6 +93,7 @@ function commandRow({
     completedAt:
       durationMs === null ? null : (baseOverrides.startedAt ?? 1) + durationMs,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents,
   };
 }

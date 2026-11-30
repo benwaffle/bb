@@ -98,6 +98,7 @@ import {
   decodeClaudeCodeJsonRpcRequest,
   type ClaudeCodeJsonRpcRequest,
   type ThreadBackgroundTaskStopParams,
+  type ThreadToolCallBackgroundParams,
   type ThreadForkParams,
   type ThreadResumeParams,
   type ThreadStartParams,
@@ -2805,6 +2806,9 @@ async function handleRequest(request: ClaudeCodeJsonRpcRequest): Promise<void> {
     case "thread/backgroundTask/stop":
       await handleBackgroundTaskStop(request.id, request.params);
       break;
+    case "thread/toolCall/background":
+      await handleToolCallBackground(request.id, request.params);
+      break;
     case "skills/configure":
       configuredSkillRoots = request.params.roots;
       sendResult(request.id, { ok: true });
@@ -3189,6 +3193,28 @@ async function handleThreadStop(
     );
   }
   sendResult(id, await closeThreadForStop(params.threadId));
+}
+
+async function handleToolCallBackground(
+  id: string | number,
+  params: ThreadToolCallBackgroundParams,
+): Promise<void> {
+  const threadSession = threadAttachments.get(params.threadId)?.residentSession;
+  if (!threadSession || threadSession.closing) {
+    sendResult(id, { backgrounded: false });
+    return;
+  }
+  const backgrounded = await threadSession.session
+    .backgroundToolCall(params.providerItemId)
+    .catch((error: unknown) => {
+      logBridgeError(
+        `could not move tool call ${params.providerItemId} to the background: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    });
+  sendResult(id, { backgrounded });
 }
 
 async function handleBackgroundTaskStop(

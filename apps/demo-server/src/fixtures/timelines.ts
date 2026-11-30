@@ -88,6 +88,7 @@ export function commandRow(args: {
     exitCode: 0,
     completedAt: at + 1_200,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }
