@@ -34,6 +34,7 @@ Lifecycle:
 Background tasks:
 
   bb thread background [id]                List running background commands: task id, command line, latest output line
+  bb thread background move <call> [id]    Move a running foreground command to the background
   bb thread background-tasks list [id]     List running background commands and agents
   bb thread background-tasks stop <task-id> [id]
                                            Stop one background task
@@ -47,6 +48,14 @@ Background tasks:
   and the latest output line (Claude Code threads report both; `--json`
   includes the whole output tail the Background commands card shows). Stop
   one with `bb thread background-tasks stop` and the task id it prints.
+  `background move` is the CLI form of the Background action on a running
+  command row (Mod+B in the app): the command keeps running as a background
+  command, the blocked tool call returns so the turn continues and queued
+  messages are processed, and the agent gets a task notification when the
+  command exits. `<call>` is the command's item id (`bb thread log --json`).
+  Only commands the provider marked as movable accept it (Claude Code Bash
+  calls that did not start in the background); others answer 409, and a
+  command that is not running answers 404.
 
   bb thread retry [id]                     Retry the thread's failed turn
     --self                                 Target current thread

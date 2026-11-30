@@ -1,6 +1,6 @@
 # bb SDK: threads
 
-57 methods of `threads`: threads: read, start, send to, stop, organise.
+58 methods of `threads`: threads: read, start, send to, stop, organise.
 Call one from a script with `await tools.bb({ method, args })`. Never pass `signal`.
 Generated from the SDK's types by `scripts/generate-sdk-catalog.mjs`; do not edit.
 
@@ -27,6 +27,21 @@ Returns: `{ ok: true; archivedThreadIds: string[]; }`
 ```
 
 Returns: `{ ok: true; archivedThreadIds: string[]; }`
+
+## threads.backgroundCommand
+
+Move a running foreground command to the background by its timeline call id. The turn continues, the command keeps running as a background command, and the agent is notified when it exits.
+
+`args`:
+
+```ts
+{
+  callId: string;
+  threadId: string;
+}
+```
+
+Returns: `{ ok: true; progress: "complete" | "in-progress"; }`
 
 ## threads.backgroundCommands
 

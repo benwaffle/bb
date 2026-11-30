@@ -23,6 +23,7 @@ function settledCommandRow(output: string): TimelineCommandWorkRow {
     exitCode: 0,
     completedAt: 2,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: [],
   };
 }

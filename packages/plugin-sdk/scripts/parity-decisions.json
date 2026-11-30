@@ -4752,5 +4752,18 @@
       "value ./app#experimental_useSidebarThreadGroups",
       "value ./app#experimental_useSidebarThreadRowDecoration"
     ]
+  },
+  {
+    "area": "Fork: move a running command to the background",
+    "disposition": "review",
+    "availability": "unmapped",
+    "note": "Fork-only API carried by benwaffle/bb, not in upstream bb. Keep it on V1 until the fork either upstreams it or maps it to a Next service.",
+    "entries": [
+      "member .#PluginBoundThreadsArea.backgroundCommand",
+      "member ./app#PluginBoundThreadsArea.backgroundCommand",
+      "method bb.sdk.threads.backgroundCommand",
+      "value ./provider-bridge#threadToolCallBackgroundParamsSchema",
+      "value ./provider-bridge#threadToolCallBackgroundResultSchema"
+    ]
   }
 ]

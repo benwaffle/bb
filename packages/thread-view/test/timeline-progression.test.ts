@@ -108,6 +108,7 @@ function commandRow(args: {
     exitCode: 0,
     completedAt: 200,
     approvalStatus: null,
+    backgroundable: false,
     activityIntents: args.intents ?? [],
   };
 }

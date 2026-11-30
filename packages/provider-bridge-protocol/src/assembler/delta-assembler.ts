@@ -800,6 +800,9 @@ export function createDeltaAssembler(
             ...(shape.durationMs === undefined
               ? {}
               : { durationMs: shape.durationMs }),
+            ...(shape.backgroundable === undefined
+              ? {}
+              : { backgroundable: shape.backgroundable }),
             status: "pending",
             approvalStatus: null,
           },
