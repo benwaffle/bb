@@ -116,6 +116,7 @@ function timelineWorkRowRenderSignature(row: TimelineViewWorkRow): string {
         row.callId,
         row.command,
         row.source,
+        row.output.length,
         row.exitCode,
         row.completedAt,
         row.approvalStatus,
