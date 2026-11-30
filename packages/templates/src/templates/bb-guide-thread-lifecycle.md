@@ -33,6 +33,7 @@ Lifecycle:
 
 Background tasks:
 
+  bb thread background [id]                List running background commands: task id, command line, latest output line
   bb thread background-tasks list [id]     List running background commands and agents
   bb thread background-tasks stop <task-id> [id]
                                            Stop one background task
@@ -42,6 +43,10 @@ Background tasks:
   `bb thread stop` ends them all. Only tasks listed as stoppable can be
   stopped (Claude Code tasks are, and so are Codex commands still running
   after their turn ends); the task's timeline row then settles as stopped.
+  `thread background` lists only the commands, with the exact command line
+  and the latest output line (Claude Code threads report both; `--json`
+  includes the whole output tail the Background commands card shows). Stop
+  one with `bb thread background-tasks stop` and the task id it prints.
 
   bb thread retry [id]                     Retry the thread's failed turn
     --self                                 Target current thread
