@@ -478,6 +478,20 @@ export function createBridgeProtocolAdapter(
               providerThreadId: command.providerThreadId,
             },
           });
+        case "thread/toolCall/background":
+          return {
+            kind: "request",
+            method: BRIDGE_REQUEST_METHODS.threadToolCallBackground,
+            params: {
+              threadId: command.threadId,
+              providerThreadId: command.providerThreadId,
+              providerItemId:
+                deltaAssembler.getProviderItemId(
+                  command.threadId,
+                  command.itemId,
+                ) ?? command.itemId,
+            },
+          };
       }
     },
 

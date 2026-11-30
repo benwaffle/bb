@@ -621,6 +621,7 @@ function convertMessage(
           exitCode: message.exitCode,
           completedAt: message.completedAt,
           approvalStatus: message.approvalStatus,
+          backgroundable: message.backgroundable,
           activityIntents: options.summarizeShellCommands
             ? message.parsedIntents.map(convertActivityIntent)
             : [],
