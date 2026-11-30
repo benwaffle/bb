@@ -4,13 +4,13 @@ import type {
   NewThreadRequest,
 } from "@get-bb/plugin-sdk";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { PERSONAL_PROJECT_ID } from "@bb/domain";
 import {
   NewThreadComposer,
   type NewThreadComposerSeed,
 } from "@/components/promptbox/NewThreadComposer";
 import { PluginContext } from "@/components/plugin/plugin-context";
 import { useQuickCreateProjectController } from "@/hooks/useQuickCreateProject";
-import { useRootComposeProjectId } from "@/lib/root-compose-selection";
 import { initialPromptSeedFromComposer } from "@/lib/initial-prompt-seed";
 import type { InitialPromptSeed } from "@/components/promptbox/mentions/initial-prompt-draft";
 
@@ -46,15 +46,14 @@ export function PluginNewThreadComposer({
 }: PluginComposerProps) {
   const pluginId = useContext(PluginContext);
   const quickCreateProject = useQuickCreateProjectController();
-  const [rememberedProjectId] = useRootComposeProjectId();
   const [pickedProjectId, setPickedProjectId] = useState<string>(
-    defaultProjectId ?? rememberedProjectId,
+    defaultProjectId ?? PERSONAL_PROJECT_ID,
   );
   const [seededDefaultProjectId, setSeededDefaultProjectId] =
     useState(defaultProjectId);
   if (seededDefaultProjectId !== defaultProjectId) {
     setSeededDefaultProjectId(defaultProjectId);
-    setPickedProjectId(defaultProjectId ?? rememberedProjectId);
+    setPickedProjectId(defaultProjectId ?? PERSONAL_PROJECT_ID);
   }
 
   const initialPromptSeed =
