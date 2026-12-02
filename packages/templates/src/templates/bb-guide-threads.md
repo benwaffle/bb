@@ -165,7 +165,10 @@ Forking:
   inherited timeline both end with that turn (an anchor on a user message
   branches before it, like editing it). Without it a fork clones the session
   tip and inherits every completed turn. Providers that can only clone a whole
-  session accept an anchor only on the source's latest turn. A fork reuses the
+  session accept an anchor only on the source's latest turn. In the app, "Fork
+  from here" on one of your earlier messages is this fork anchored on that
+  message, with the message left unsent in the new thread's composer; like an
+  edit, it retains workspace changes. A fork reuses the
   source environment by default. Use --new-environment personal for a fresh
   personal workspace or --new-environment worktree for a fresh worktree on the
   source machine; --environment can select another environment or unmanaged
