@@ -155,6 +155,13 @@ import type { ExperimentalPluginActionContext } from "@get-bb/plugin-sdk";
 import { useBindPluginActionContext } from "@/lib/plugin-action-context-provider";
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useSurfaceMessageActionSlots } from "@/lib/message-action-surface";
+import {
+  ForkFromHereTimelineContext,
+  type ForkFromHereTarget,
+  type ForkFromHereTimeline,
+} from "@/lib/fork-from-here-message-action";
+import { collectConversationRows } from "@/lib/conversation-outline";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { usePluginComposerHost } from "@/components/plugin/plugin-composer-host";
 import { isPluginSideChatSenderThread } from "@/lib/side-chat-plugin.js";
 import { MessageSlotRegistriesProvider } from "@/components/ui/message-markdown-slots.js";
@@ -378,7 +385,8 @@ function retainedWindowingMeasurements(threadId: string): Map<string, number> {
   windowingMeasurementsByThreadId.delete(threadId);
   windowingMeasurementsByThreadId.set(threadId, measurements);
   while (
-    windowingMeasurementsByThreadId.size > RETAINED_WINDOWING_MEASUREMENT_THREADS
+    windowingMeasurementsByThreadId.size >
+    RETAINED_WINDOWING_MEASUREMENT_THREADS
   ) {
     const oldestThreadId = windowingMeasurementsByThreadId.keys().next().value;
     if (oldestThreadId === undefined) break;
@@ -851,6 +859,24 @@ function isEditableUserMessage(row: TimelineUserConversationRow): boolean {
     row.turnRequest.status === "accepted" &&
     (row.attachments?.imageUrls.length ?? 0) === 0
   );
+}
+
+function findFirstUserMessageId(rows: readonly TimelineRow[]): string | null {
+  return (
+    collectConversationRows(rows).find((row) => row.role === "user")?.id ?? null
+  );
+}
+
+function findForkFromHereTarget(
+  rows: readonly TimelineRow[],
+  messageId: string,
+): ForkFromHereTarget | null {
+  const row = collectConversationRows(rows).find(
+    (candidate) => candidate.id === messageId,
+  );
+  return row?.role === "user" && isEditableUserMessage(row)
+    ? { sourceSeqEnd: row.sourceSeqStart, composerInput: buildEditInput(row) }
+    : null;
 }
 
 const ConversationRowContent = memo(function ConversationRowContent({
@@ -2392,6 +2418,23 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
       ),
     [hasMessageComposer, props.onEditMessage, rows],
   );
+  const firstUserMessageId = useMemo(
+    () =>
+      props.hasOlderTimelineRows === true
+        ? null
+        : findFirstUserMessageId(props.timelineRows),
+    [props.hasOlderTimelineRows, props.timelineRows],
+  );
+  const latestTimelineRows = useLatestRef(props.timelineRows);
+  const resolveForkFromHereTarget = useCallback(
+    (messageId: string) =>
+      findForkFromHereTarget(latestTimelineRows.current, messageId),
+    [latestTimelineRows],
+  );
+  const forkFromHereTimeline = useMemo<ForkFromHereTimeline>(
+    () => ({ firstUserMessageId, resolveTarget: resolveForkFromHereTarget }),
+    [firstUserMessageId, resolveForkFromHereTarget],
+  );
   const scopeActive = isRunningThreadRuntimeDisplayStatus(
     props.threadRuntimeDisplayStatus,
   );
@@ -2586,72 +2629,74 @@ function ThreadTimelineRowsForTimelineView(props: ThreadTimelineRowsProps) {
     <MessageSlotRegistriesProvider>
       <SearchMessageLocationProvider threadId={props.threadId}>
         <TimelineRendererStaticContext.Provider value={staticContextValue}>
-          <MessageActionDataContext.Provider value={messageActionData}>
-            {messageActionThreadId === undefined ? null : (
-              <MessageActionCollectors
-                slots={messageActionSlots}
-                threadId={messageActionThreadId}
-                sink={messageActionDataSink}
-              />
-            )}
-            <LatestActionableAssistantMessageIdContext.Provider
-              value={latestActionableAssistantMessageId}
-            >
-              <LatestActionableUserMessageIdContext.Provider
-                value={latestActionableUserMessageId}
+          <ForkFromHereTimelineContext.Provider value={forkFromHereTimeline}>
+            <MessageActionDataContext.Provider value={messageActionData}>
+              {messageActionThreadId === undefined ? null : (
+                <MessageActionCollectors
+                  slots={messageActionSlots}
+                  threadId={messageActionThreadId}
+                  sink={messageActionDataSink}
+                />
+              )}
+              <LatestActionableAssistantMessageIdContext.Provider
+                value={latestActionableAssistantMessageId}
               >
-                <StreamingAssistantMessageIdContext.Provider
-                  value={streamingAssistantMessageId}
+                <LatestActionableUserMessageIdContext.Provider
+                  value={latestActionableUserMessageId}
                 >
-                  <TimelineTurnStateContext.Provider
-                    value={turnStateContextValue}
+                  <StreamingAssistantMessageIdContext.Provider
+                    value={streamingAssistantMessageId}
                   >
-                    <TimelineWindowingMeasurementsContext.Provider
-                      value={windowingMeasurements}
+                    <TimelineTurnStateContext.Provider
+                      value={turnStateContextValue}
                     >
-                      <TimelineHoverPreviewGroupProvider>
-                        <div className="relative">
-                          <TimelineRowsList
-                            hasOlderTimelineRows={props.hasOlderTimelineRows}
-                            isCatchingUpTimeline={props.isCatchingUpTimeline}
-                            isLoadingOlderTimelineRows={
-                              props.isLoadingOlderTimelineRows
-                            }
-                            onLoadOlderRows={props.onLoadOlderRows}
-                            rows={rows}
-                            scopeActive={scopeActive}
-                            showAssistantMessageActions={true}
-                            compactActivityIntents={false}
-                            spacing="top-level"
-                            unreadDividerAutoScroll={
-                              props.unreadDividerAutoScroll ?? true
-                            }
-                            unreadDividerPlacement={
-                              props.unreadDividerPlacement ?? null
-                            }
-                          />
-                          {hasSelectionActions ? (
-                            <div
-                              ref={setSelectionMenuLayer}
-                              className="pointer-events-none absolute inset-0 z-10 [contain:layout]"
+                      <TimelineWindowingMeasurementsContext.Provider
+                        value={windowingMeasurements}
+                      >
+                        <TimelineHoverPreviewGroupProvider>
+                          <div className="relative">
+                            <TimelineRowsList
+                              hasOlderTimelineRows={props.hasOlderTimelineRows}
+                              isCatchingUpTimeline={props.isCatchingUpTimeline}
+                              isLoadingOlderTimelineRows={
+                                props.isLoadingOlderTimelineRows
+                              }
+                              onLoadOlderRows={props.onLoadOlderRows}
+                              rows={rows}
+                              scopeActive={scopeActive}
+                              showAssistantMessageActions={true}
+                              compactActivityIntents={false}
+                              spacing="top-level"
+                              unreadDividerAutoScroll={
+                                props.unreadDividerAutoScroll ?? true
+                              }
+                              unreadDividerPlacement={
+                                props.unreadDividerPlacement ?? null
+                              }
                             />
-                          ) : null}
-                        </div>
-                      </TimelineHoverPreviewGroupProvider>
-                    </TimelineWindowingMeasurementsContext.Provider>
-                    {hasSelectionActions ? (
-                      <TimelineSelectionMenu
-                        selection={activeSelection?.selection ?? null}
-                        actions={selectionActions}
-                        onDismiss={dismissSelection}
-                        container={selectionMenuLayer}
-                      />
-                    ) : null}
-                  </TimelineTurnStateContext.Provider>
-                </StreamingAssistantMessageIdContext.Provider>
-              </LatestActionableUserMessageIdContext.Provider>
-            </LatestActionableAssistantMessageIdContext.Provider>
-          </MessageActionDataContext.Provider>
+                            {hasSelectionActions ? (
+                              <div
+                                ref={setSelectionMenuLayer}
+                                className="pointer-events-none absolute inset-0 z-10 [contain:layout]"
+                              />
+                            ) : null}
+                          </div>
+                        </TimelineHoverPreviewGroupProvider>
+                      </TimelineWindowingMeasurementsContext.Provider>
+                      {hasSelectionActions ? (
+                        <TimelineSelectionMenu
+                          selection={activeSelection?.selection ?? null}
+                          actions={selectionActions}
+                          onDismiss={dismissSelection}
+                          container={selectionMenuLayer}
+                        />
+                      ) : null}
+                    </TimelineTurnStateContext.Provider>
+                  </StreamingAssistantMessageIdContext.Provider>
+                </LatestActionableUserMessageIdContext.Provider>
+              </LatestActionableAssistantMessageIdContext.Provider>
+            </MessageActionDataContext.Provider>
+          </ForkFromHereTimelineContext.Provider>
         </TimelineRendererStaticContext.Provider>
       </SearchMessageLocationProvider>
     </MessageSlotRegistriesProvider>

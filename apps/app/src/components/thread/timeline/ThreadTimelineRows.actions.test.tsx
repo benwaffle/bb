@@ -48,6 +48,7 @@ import { collectThreadChatMessageActions } from "@/lib/plugin-message-actions";
 import { makePluginRegistrationSet } from "@/test/fixtures/plugins";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
 import { sdk } from "@/lib/sdk";
+import { getPromptDraftAccessor } from "@/hooks/usePromptDraftStorage";
 import { PluginActionContextProvider } from "@/lib/plugin-action-context-provider";
 import { createDeferredPromise } from "@bb/test-helpers";
 import type { ThreadResponse } from "@bb/server-contract";
@@ -645,6 +646,196 @@ describe("ThreadTimelineRows actions", () => {
         },
       ],
     });
+  });
+
+  describe("fork from here", () => {
+    const parserMention = {
+      start: 11,
+      end: 17,
+      resource: {
+        kind: "plugin" as const,
+        pluginId: "notes",
+        itemId: "parser",
+        label: "parser",
+      },
+    };
+    const forkRows = (
+      latest: Partial<Parameters<typeof conversationRow>[0]> = {},
+    ) => [
+      conversationRow({
+        id: "first_user_message",
+        role: "user",
+        text: "Start the parser.",
+        sourceSeqStart: 2,
+        threadId: "thr_main",
+      }),
+      conversationRow({
+        id: "agent_reply",
+        role: "assistant",
+        text: "Started.",
+        sourceSeqStart: 4,
+        sourceSeqEnd: 5,
+        threadId: "thr_main",
+      }),
+      {
+        ...conversationRow({
+          id: "later_user_message",
+          role: "user",
+          text: "Now try the parser again.",
+          sourceSeqStart: 9,
+          sourceSeqEnd: 10,
+          threadId: "thr_main",
+          ...latest,
+        }),
+        mentions: [parserMention],
+      },
+    ];
+    const renderForkRows = ({
+      rows = forkRows(),
+      hasOlderTimelineRows = false,
+      supportsFork = true,
+      canEdit = true,
+    }: {
+      rows?: ReturnType<typeof forkRows>;
+      hasOlderTimelineRows?: boolean;
+      supportsFork?: boolean;
+      canEdit?: boolean;
+    } = {}) =>
+      renderWithRouter(
+        <PluginActionContextProvider>
+          <PluginComposerHostProvider value={testComposer("thr_main").host}>
+            <ForkableThread
+              thread={makeThreadResponse({
+                id: "thr_main",
+                projectId: "proj_main",
+              })}
+              supportsFork={supportsFork}
+            />
+            <ThreadTimelineRows
+              threadId="thr_main"
+              timelineRows={rows}
+              hasOlderTimelineRows={hasOlderTimelineRows}
+              onEditMessage={canEdit ? vi.fn() : undefined}
+              threadRuntimeDisplayStatus="idle"
+            />
+          </PluginComposerHostProvider>
+          <LocationProbe />
+        </PluginActionContextProvider>,
+      );
+    const userMenuItems = async (messageId: string) => {
+      await act(async () => {});
+      const trigger = document
+        .querySelector(`[data-timeline-row-id="${messageId}"]`)
+        ?.querySelector<HTMLElement>('[aria-label="Message actions"]');
+      if (!trigger) throw new Error(`no menu on ${messageId}`);
+      fireEvent.pointerDown(trigger);
+      return screen.queryAllByRole("menuitem").map((item) => item.textContent);
+    };
+
+    afterEach(() => {
+      window.localStorage.clear();
+    });
+
+    it("forks before a later user message and leaves it unsent with its mentions in the fork's composer", async () => {
+      const fork = vi.spyOn(sdk.threads, "fork").mockResolvedValue(
+        makeThreadResponse({
+          id: "thr_fork",
+          projectId: "proj_main",
+          originKind: "fork",
+          sourceThreadId: "thr_main",
+        }),
+      );
+      renderForkRows();
+      expect(await userMenuItems("later_user_message")).toContain(
+        "Fork from here",
+      );
+      fireEvent.click(screen.getByRole("menuitem", { name: "Fork from here" }));
+      await waitFor(() =>
+        expect(screen.getByTestId("location").textContent).toBe(
+          "/projects/proj_main/threads/thr_fork",
+        ),
+      );
+      expect(fork).toHaveBeenCalledWith({
+        sourceThreadId: "thr_main",
+        sourceSeqEnd: 9,
+        origin: "app",
+      });
+      const draft = getPromptDraftAccessor({
+        kind: "thread",
+        projectId: "proj_main",
+        threadId: "thr_fork",
+      }).getCurrent();
+      expect(draft.text).toBe("Now try the parser again.");
+      expect(draft.mentions).toEqual([parserMention]);
+    });
+
+    it("is not offered on the first message, which has no earlier history", async () => {
+      renderForkRows();
+      expect(await userMenuItems("first_user_message")).not.toContain(
+        "Fork from here",
+      );
+    });
+
+    it("is offered on the first loaded message when older rows exist", async () => {
+      renderForkRows({ hasOlderTimelineRows: true });
+      expect(await userMenuItems("first_user_message")).toContain(
+        "Fork from here",
+      );
+    });
+
+    it("leaves bb's assistant Fork as the only fork on agent replies", async () => {
+      renderForkRows();
+      const items = await userMenuItems("agent_reply");
+      expect(items).toContain("Fork into new thread");
+      expect(items).not.toContain("Fork from here");
+    });
+
+    const ineligible: [
+      string,
+      { supportsFork?: boolean; canEdit?: boolean },
+      Partial<Parameters<typeof conversationRow>[0]>,
+    ][] = [
+      ["a provider that cannot fork", { supportsFork: false }, {}],
+      ["a thread that cannot edit messages now", { canEdit: false }, {}],
+      [
+        "a steer",
+        {},
+        {
+          turnRequest: { isGrouped: false, kind: "steer", status: "accepted" },
+        },
+      ],
+      [
+        "a grouped message",
+        {},
+        {
+          turnRequest: { isGrouped: true, kind: "message", status: "accepted" },
+        },
+      ],
+      [
+        "a message with images",
+        {},
+        {
+          attachments: {
+            webImages: 1,
+            localImages: 0,
+            localFiles: 0,
+            imageUrls: ["https://cdn.test/shot.png"],
+            localImagePaths: [],
+            localFilePaths: [],
+            localFileDetails: [],
+          },
+        },
+      ],
+    ];
+    it.each(ineligible)(
+      "is not offered for %s",
+      async (_label, options, latest) => {
+        renderForkRows({ ...options, rows: forkRows(latest) });
+        expect(await userMenuItems("later_user_message")).not.toContain(
+          "Fork from here",
+        );
+      },
+    );
   });
 
   it("adds a copy action to a remote-image-only row", () => {
