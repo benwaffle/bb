@@ -198,7 +198,7 @@ import {
   createConnectSessionRenewal,
   type ConnectSessionRenewal,
 } from "./connect-session-renewal.js";
-import { registerDesktopShutdownSignalHandlers } from "./desktop-shutdown.js";
+import { registerDesktopShutdownSignalHandlersAfterAppReady } from "./desktop-shutdown.js";
 import {
   createDesktopWindowFactory,
   type DesktopBrowserWindow,
@@ -3253,20 +3253,6 @@ async function runDesktopApp(): Promise<void> {
       manager: desktopBrowserViewManager,
     });
   });
-  registerDesktopShutdownSignalHandlers({
-    exitProcess(code) {
-      process.exitCode = code;
-    },
-    processEvents: process,
-    quitApplication() {
-      app.quit();
-    },
-    async stopOwnedRuntime() {
-      quitting = true;
-      quitController.bypassConfirmation();
-      await stopOwnedRuntime();
-    },
-  });
 
   app.setAppUserModelId(
     DESKTOP_RELEASE_CHANNEL === "nightly"
@@ -3285,6 +3271,20 @@ async function runDesktopApp(): Promise<void> {
     String(resolveRendererGpuMemoryMb(totalmem())),
   );
   await app.whenReady();
+  registerDesktopShutdownSignalHandlersAfterAppReady({
+    exitProcess(code) {
+      process.exitCode = code;
+    },
+    processEvents: process,
+    quitApplication() {
+      app.quit();
+    },
+    async stopOwnedRuntime() {
+      quitting = true;
+      quitController.bypassConfirmation();
+      await stopOwnedRuntime();
+    },
+  });
   powerMonitor.on("shutdown", () => {
     quitController.bypassConfirmation();
     app.quit();

@@ -1,12 +1,17 @@
 export type DesktopShutdownSignal = "SIGINT" | "SIGTERM";
-export type DesktopSignalListener = () => void;
+export type DesktopSignalListener = NodeJS.SignalsListener;
 
 interface DesktopShutdownState {
   inProgress: boolean;
 }
 
 export interface DesktopSignalProcess {
+  listeners(signal: DesktopShutdownSignal): DesktopSignalListener[];
   on(signal: DesktopShutdownSignal, listener: DesktopSignalListener): void;
+  removeListener(
+    signal: DesktopShutdownSignal,
+    listener: DesktopSignalListener,
+  ): void;
 }
 
 interface HandleDesktopShutdownSignalArgs {
@@ -45,12 +50,27 @@ async function handleDesktopShutdownSignal(
   args.quitApplication();
 }
 
-export function registerDesktopShutdownSignalHandlers(
+function detachSignalListenersSoNodeReinstallsItsHandler(
+  processEvents: DesktopSignalProcess,
+  signal: DesktopShutdownSignal,
+): DesktopSignalListener[] {
+  const listeners = processEvents.listeners(signal);
+  for (const listener of listeners) {
+    processEvents.removeListener(signal, listener);
+  }
+  return listeners;
+}
+
+export function registerDesktopShutdownSignalHandlersAfterAppReady(
   args: RegisterDesktopShutdownSignalHandlersArgs,
 ): void {
   const state: DesktopShutdownState = { inProgress: false };
   const signals: DesktopShutdownSignal[] = ["SIGINT", "SIGTERM"];
   for (const signal of signals) {
+    const listenersToReattach = detachSignalListenersSoNodeReinstallsItsHandler(
+      args.processEvents,
+      signal,
+    );
     args.processEvents.on(signal, () => {
       void handleDesktopShutdownSignal({
         exitProcess: args.exitProcess,
@@ -60,5 +80,8 @@ export function registerDesktopShutdownSignalHandlers(
         stopOwnedRuntime: args.stopOwnedRuntime,
       });
     });
+    for (const listener of listenersToReattach) {
+      args.processEvents.on(signal, listener);
+    }
   }
 }

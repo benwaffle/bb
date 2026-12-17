@@ -59,7 +59,7 @@ vi.mock("../src/desktop-logger.js", () => ({
   createDesktopLogger: () => ({ error: mocks.logError, info() {}, warn() {} }),
 }));
 vi.mock("../src/desktop-shutdown.js", () => ({
-  registerDesktopShutdownSignalHandlers() {},
+  registerDesktopShutdownSignalHandlersAfterAppReady() {},
 }));
 vi.mock("../src/desktop-window-factory.js", () => ({
   createDesktopWindowFactory: () => ({
