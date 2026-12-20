@@ -105,7 +105,10 @@ in `app.tsx`):
   own background.
 - The iframe is fed by `srcdoc`. `frameDocument` adds a charset, a viewport,
   a `<base>` (unless the page has its own), the theme stylesheet, and a small
-  bootstrap script at the start of the page's `<head>`.
+  bootstrap script at the start of the page's `<head>`. Only a `<head>` or
+  `<html>` tag at the start of the page, before any other tag or text, counts
+  as the page's own; otherwise the page gets a new head after its doctype or
+  at its start.
 - The sandbox is `allow-scripts allow-forms` without `allow-same-origin`, so
   the page keeps an opaque origin. Its scripts cannot access the bb page, its
   cookies, or its storage. Remote scripts, styles, images, fonts, media,

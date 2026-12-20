@@ -178,13 +178,20 @@ export interface FrameDocumentOptions {
   fontCss?: string;
 }
 
+function hasViewportMeta(scan: string): boolean {
+  for (const [tag] of scan.matchAll(/<meta\s[^>]*/gi)) {
+    if (/name\s*=\s*["']?viewport/i.test(tag)) return true;
+  }
+  return false;
+}
+
 function headMarkup(scan: string, options: FrameDocumentOptions): string {
   const fonts = (options.fontCss ?? "").replace(/<\/?style/gi, "");
   return [
     /<meta\s[^>]*charset/i.test(scan.slice(0, 4096))
       ? ""
       : '<meta charset="utf-8">',
-    /<meta\s[^>]*name\s*=\s*["']?viewport/i.test(scan)
+    hasViewportMeta(scan)
       ? ""
       : '<meta name="viewport" content="width=device-width, initial-scale=1">',
     /<base\s/i.test(scan) ? "" : `<base href="${attribute(options.baseHref)}">`,
@@ -220,23 +227,117 @@ function blankNonMarkup(html: string): string {
   return parts.join("");
 }
 
+const HTML_WHITESPACE = new Set(["\t", "\n", "\f", "\r", " "]);
+
+function isAsciiAlpha(char: string | undefined): boolean {
+  return char !== undefined && /^[a-z]$/i.test(char);
+}
+
+function tagEnd(html: string, start: number): number {
+  let at = start + 1;
+  while (at < html.length && !/[\t\n\f\r />]/.test(html[at] ?? "")) at++;
+  while (at < html.length) {
+    const char = html[at];
+    if (char === ">") return at + 1;
+    if (char === "/" || HTML_WHITESPACE.has(char ?? "")) {
+      at++;
+      continue;
+    }
+    at++;
+    while (at < html.length && !/[\t\n\f\r />=]/.test(html[at] ?? "")) {
+      at++;
+    }
+    while (HTML_WHITESPACE.has(html[at] ?? "")) at++;
+    if (html[at] !== "=") continue;
+    at++;
+    while (HTML_WHITESPACE.has(html[at] ?? "")) at++;
+    const quote = html[at];
+    if (quote === '"' || quote === "'") {
+      const close = html.indexOf(quote, at + 1);
+      if (close === -1) return -1;
+      at = close + 1;
+    } else {
+      while (at < html.length && !/[\t\n\f\r >]/.test(html[at] ?? "")) {
+        at++;
+      }
+    }
+  }
+  return -1;
+}
+
+function markupDeclarationEnd(html: string, start: number): number {
+  if (html.startsWith("<!--", start)) {
+    if (html[start + 4] === ">") return start + 5;
+    if (html.startsWith("->", start + 4)) return start + 6;
+    const dashes = html.indexOf("--", start + 4);
+    for (let at = dashes; at !== -1; at = html.indexOf("--", at + 1)) {
+      if (html[at + 2] === ">") return at + 3;
+      if (html.startsWith("!>", at + 2)) return at + 4;
+    }
+    return -1;
+  }
+  const close = html.indexOf(">", start);
+  return close === -1 ? -1 : close + 1;
+}
+
+function tagNameAt(html: string, start: number): string {
+  const name = /^<([a-z][^\t\n\f\r />]*)/i.exec(html.slice(start, start + 16));
+  return name?.[1]?.toLowerCase() ?? "";
+}
+
+interface PageStart {
+  htmlEnd: number | undefined;
+  headEnd: number | undefined;
+}
+
+function readPageStart(html: string): PageStart {
+  const start: PageStart = {
+    htmlEnd: undefined,
+    headEnd: undefined,
+  };
+  let at = 0;
+  while (at < html.length) {
+    const char = html[at];
+    if (HTML_WHITESPACE.has(char ?? "")) {
+      at++;
+      continue;
+    }
+    if (char !== "<") break;
+    const next = html[at + 1];
+    if (next === "!" || next === "?") {
+      const end = markupDeclarationEnd(html, at);
+      if (end === -1) break;
+      at = end;
+      continue;
+    }
+    if (!isAsciiAlpha(next)) break;
+    const name = tagNameAt(html, at);
+    if (name !== "html" && name !== "head") break;
+    const end = tagEnd(html, at);
+    if (end === -1) break;
+    if (name === "head") {
+      start.headEnd = end;
+      break;
+    }
+    start.htmlEnd ??= end;
+    at = end;
+  }
+  return start;
+}
+
 export function frameDocument(
   html: string,
   options: FrameDocumentOptions,
 ): string {
-  const scan = blankNonMarkup(html);
-  const markup = headMarkup(scan, options);
-  const headOpen = /<head(?:\s[^>]*)?>/i.exec(scan);
-  if (headOpen) {
-    const at = headOpen.index + headOpen[0].length;
-    return html.slice(0, at) + markup + html.slice(at);
+  const markup = headMarkup(blankNonMarkup(html), options);
+  const { headEnd, htmlEnd } = readPageStart(html);
+  if (headEnd !== undefined) {
+    return html.slice(0, headEnd) + markup + html.slice(headEnd);
   }
-  const htmlOpen = /<html(?:\s[^>]*)?>/i.exec(scan);
-  if (htmlOpen) {
-    const at = htmlOpen.index + htmlOpen[0].length;
-    return `${html.slice(0, at)}<head>${markup}</head>${html.slice(at)}`;
+  if (htmlEnd !== undefined) {
+    return `${html.slice(0, htmlEnd)}<head>${markup}</head>${html.slice(htmlEnd)}`;
   }
-  const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
+  const doctype = /^[\t\n\f\r ]*<!doctype[^>]*>/i.exec(html);
   if (doctype) {
     const at = doctype[0].length;
     return `${html.slice(0, at)}<head>${markup}</head>${html.slice(at)}`;

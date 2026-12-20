@@ -57,14 +57,18 @@ it("gives a page without a head one, and keeps a page's own base", () => {
   expect(frameDocument(own, options).match(/<base /g)).toHaveLength(1);
 });
 
-it("is not fooled by a head tag inside a comment, script or template", () => {
+it("is not fooled by a head tag inside a comment, script or template, or after them", () => {
   const page =
     "<!-- <head> --><script>var s = '<head>';</script><template><head></head></template><html><body>x</body></html>";
   const framed = frameDocument(page, options);
+  expect(framed).toMatch(
+    /^<!doctype html><head><meta charset="utf-8">.*<\/head>/s,
+  );
   expect(
-    framed.startsWith("<!-- <head> --><script>var s = '<head>';</script>"),
+    framed.endsWith(
+      "</head><!-- <head> --><script>var s = '<head>';</script><template><head></head></template><html><body>x</body></html>",
+    ),
   ).toBe(true);
-  expect(framed).toContain('<html><head><meta charset="utf-8">');
   expect(framed.match(/id="bb-theme"/g)).toHaveLength(1);
 });
 

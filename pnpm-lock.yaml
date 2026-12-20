@@ -5425,6 +5425,9 @@ importers:
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@2.4.0)
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
