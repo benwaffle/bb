@@ -5,7 +5,8 @@
 # itself fails, because an unreadable check is not a quiet reading.
 #
 # Checks, all via the bb CLI against $BB_SERVER_URL:
-#   threads       bb thread list --include-hidden --json: status active|starting,
+#   threads       bb thread list --include-hidden --json, paged with --offset
+#                 until a short page so every thread is read: status active|starting,
 #                 or activity.activeBackgroundCommandCount/AgentCount/WorkflowCount > 0
 #                 (every project incl. Personal; the given ids are ignored).
 #                 Background work on an archived thread is not a blocker: its
@@ -34,15 +35,17 @@ allowed_json=$(printf '%s\n' "$@" | jq -R . | jq -sc 'map(select(length > 0))')
 blockers=()
 phantoms=()
 failures=()
+failure_log=$(mktemp) || exit 2
+trap 'rm -f "$failure_log"' EXIT
 
 run() {
   local out
   if ! out=$(bb "$@" --json 2>/dev/null); then
-    failures+=("bb $* failed")
+    printf '%s\n' "bb $* failed" >>"$failure_log"
     return 1
   fi
   if jq -e 'type == "object" and .ok == false' <<<"$out" >/dev/null 2>&1; then
-    failures+=("bb $*: $(jq -r '.error.message' <<<"$out")")
+    printf '%s\n' "bb $*: $(jq -r '.error.message' <<<"$out")" >>"$failure_log"
     return 1
   fi
   printf '%s' "$out"
@@ -55,7 +58,22 @@ add() {
   done <<<"$1"
 }
 
-if threads=$(run thread list --include-hidden); then
+THREAD_PAGE_SIZE=200
+
+list_all_threads() {
+  local offset=0 page count pages=()
+  while :; do
+    page=$(run thread list --include-hidden \
+      --limit "$THREAD_PAGE_SIZE" --offset "$offset") || return 1
+    pages+=("$page")
+    count=$(jq 'length' <<<"$page") || return 1
+    ((count < THREAD_PAGE_SIZE)) && break
+    offset=$((offset + THREAD_PAGE_SIZE))
+  done
+  printf '%s\n' "${pages[@]}" | jq -s 'add // []'
+}
+
+if threads=$(list_all_threads); then
   add "$(jq -r --argjson allowed "$allowed_json" '
     .[] | select(.id as $id | $allowed | index($id) | not)
     | (.activity // {}) as $a
@@ -138,6 +156,9 @@ if [[ -n ${machines:-} ]]; then
   done < <(jq -r '.[] | select(.status == "connected" and .lifecycle.phase == "active") | "\(.id)\t\(.name)"' <<<"$machines")
 fi
 
+while IFS= read -r line; do
+  [[ -n $line ]] && failures+=("$line")
+done <"$failure_log"
 for failure in "${failures[@]+"${failures[@]}"}"; do
   echo "check failed: $failure"
 done
