@@ -121,7 +121,7 @@ Returns: `{ results: { entryId: string; pluginId: string; displayName: string; d
 }
 ```
 
-Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; }; displayName: string; } | { state: "running"; id: string…`
+Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; replaceSource: boolean; }; displayName: string; } | { stat…`
 
 ## plugins.catalog.status
 
@@ -286,6 +286,7 @@ Returns: `{ requested: string; resolved: string; engines: { bb?: string | undefi
 ```ts
 {
   plugin?: string;
+  replaceSource?: boolean;
   source: string;
   subdirectory?: string;
 }
@@ -303,7 +304,7 @@ Returns: `{ id: string; source: string; rootDir: string; version: string; proven
 }
 ```
 
-Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; }; displayName: string; } | { state: "running"; id: string…`
+Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; replaceSource: boolean; }; displayName: string; } | { stat…`
 
 ## plugins.installJobs.get
 
@@ -315,7 +316,7 @@ Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: str
 }
 ```
 
-Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; }; displayName: string; } | { state: "running"; id: string…`
+Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; replaceSource: boolean; }; displayName: string; } | { stat…`
 
 ## plugins.installJobs.list
 
@@ -326,7 +327,7 @@ Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: str
 }
 ```
 
-Returns: `({ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; }; displayName: string; } | { state: "running"; id: strin…`
+Returns: `({ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; replaceSource: boolean; }; displayName: string; } | { sta…`
 
 ## plugins.list
 
@@ -442,12 +443,13 @@ Returns: `{ ok: true; }`
 ```ts
 {
   plugin?: string;
+  replaceSource?: boolean;
   source: string;
   subdirectory?: string;
 }
 ```
 
-Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; }; displayName: string; } | { state: "running"; id: string…`
+Returns: `{ state: "queued"; id: string; target: { kind: "catalog"; entryId: string; marketplace: string; } | { kind: "source"; source: string; selection: { kind: "root"; } | { kind: "subdirectory"; path: string; } | { kind: "entry"; name: string; }; replaceSource: boolean; }; displayName: string; } | { stat…`
 
 ## plugins.token
 
@@ -584,6 +586,7 @@ Returns: `{ ok: true; schema: Record<string, { type: "string"; label: string; se
 ```ts
 {
   plugin?: string;
+  replaceSource?: boolean;
   source: string;
   subdirectory?: string;
 }

@@ -24,6 +24,7 @@ describe("starting plugin installs", () => {
         kind: "source",
         source: "./plugins/local",
         selection: { kind: "root" },
+        replaceSource: false,
       },
       displayName: "./plugins/local",
       state: "queued",
