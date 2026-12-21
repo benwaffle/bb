@@ -36,6 +36,15 @@ under `<bb-data-dir>/plugins/<id>/` (SQLite database, secrets, logs).
                                  git: semver range. Installing a local path
                                  for an id already installed from another
                                  path moves it and keeps its settings.
+                                 --replace-source moves a plugin you
+                                 installed from a path:, git:, or npm: source
+                                 to another such source, for example from a
+                                 development path to git:, keeping its
+                                 settings, secrets, schedules, and stored
+                                 data; it refuses when no installed plugin
+                                 has the id the new source declares, and the
+                                 old source stays installed if the new one
+                                 fails to install or start.
                                  Installs run one at a time as server jobs
                                  that continue if the CLI or app disconnects;
                                  a repeat request joins the active job.
@@ -336,8 +345,10 @@ Update actions.
 Exact npm versions, Git tags and commits, path sources, and bundled official
 plugins are pinned. npm ranges, dist-tags, and omitted specs, omitted Git refs
 (the default branch), Git branches, and Git semver ranges track compatible
-updates. Change a pinned git:/npm: source with `bb plugin remove` (which
-deletes settings, secrets, stored files, and schedules) and a fresh install. Edit a local
+updates. Change a pinned git:/npm: source, or move a plugin between a path,
+git:, and npm: source, with `bb plugin install <new source> --replace-source`,
+which keeps settings, secrets, stored files, and schedules; `bb plugin remove`
+deletes them. Edit a local
 path plugin in place and `bb plugin reload <id>`, or move it with
 `bb plugin install path:<new dir>`; both keep its configuration. Before bb
 deletes a thread's storage folder or removes a bb-managed folder (such as

@@ -252,6 +252,22 @@ describe("bb plugin catalog", () => {
     ]);
   });
 
+  it("sends --replace-source with a direct install", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      json({ ok: true, plugin: installedPlugin }),
+    );
+    const source = "git:github.com/acme/bb-plugin-linear@main";
+
+    await runCommand(
+      ["plugin", "install", source, "--replace-source", "--yes"],
+      register,
+    );
+
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)),
+    ).toEqual({ source, replaceSource: true });
+  });
+
   it("rewrites --tag-prefix into an explicit semver install spec", async () => {
     vi.mocked(fetch).mockImplementation(async () =>
       json({ ok: true, plugin: installedPlugin }),

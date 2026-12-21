@@ -72,6 +72,7 @@ import {
 export interface InstallRegistrationIdentity {
   provenance: PluginProvenance;
   sourceIntent: PluginSourceIntent;
+  replaceSource: boolean;
 }
 
 export interface PluginOfferedBy {
@@ -94,6 +95,7 @@ export interface RegisterInstalledArgs extends InstallRegistrationIdentity {
 
 export interface InstallContext {
   provenance: PluginProvenance;
+  replaceSource: boolean;
   expectedPluginId?: string;
   expectedGitCommit?: string;
   npmRegistry?: string;
@@ -478,6 +480,7 @@ export function createManagedPluginArtifacts(
   } = context;
   const directInstallContext: InstallContext = {
     provenance: { kind: "direct" },
+    replaceSource: false,
   };
 
   function npmResolverRun(listedRegistry: string | undefined) {
@@ -989,6 +992,7 @@ export function createManagedPluginArtifacts(
     ): InstallRegistrationIdentity {
       return {
         provenance: context.provenance,
+        replaceSource: context.replaceSource,
         sourceIntent: {
           kind: "git",
           url: parsed.url,
@@ -1213,6 +1217,7 @@ export function createManagedPluginArtifacts(
     };
     const registrationIdentity: InstallRegistrationIdentity = {
       provenance: context.provenance,
+      replaceSource: context.replaceSource,
       sourceIntent: { kind: "npm", ...intent },
     };
     const pluginId = derivePluginId(parsed.name);

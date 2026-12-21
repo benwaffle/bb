@@ -867,16 +867,19 @@ export function registerPluginRoutes(
         {
           ok: false,
           error:
-            'expected { "source": string, "selection"?: { "kind": "root" } | { "kind": "subdirectory", "path": string } | { "kind": "entry", "name": string } }',
+            'expected { "source": string, "selection"?: { "kind": "root" } | { "kind": "subdirectory", "path": string } | { "kind": "entry", "name": string }, "replaceSource"?: boolean }',
         },
         422,
       );
     }
-    const { source, selection } = parsed.data;
+    const { source, selection, replaceSource } = parsed.data;
     const job = installJobs.start({
-      target: { kind: "source", source, selection },
+      target: { kind: "source", source, selection, replaceSource },
       displayName: source,
-      run: () => plugins.install(source, selection),
+      run: () =>
+        replaceSource
+          ? plugins.replaceSource(source, selection)
+          : plugins.install(source, selection),
     });
     return respondWithInstallJob(context, installJobs, job, (error) => ({
       ok: false,

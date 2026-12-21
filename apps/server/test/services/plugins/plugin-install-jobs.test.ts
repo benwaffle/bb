@@ -29,11 +29,12 @@ beforeAll(async () => {
   );
 });
 
-function sourceTarget(source: string) {
+function sourceTarget(source: string, replaceSource = false) {
   return {
     kind: "source" as const,
     source,
     selection: { kind: "root" as const },
+    replaceSource,
   };
 }
 
@@ -69,6 +70,27 @@ describe("plugin install jobs", () => {
     });
     expect(jobs.get(a.id)?.state).toBe("succeeded");
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("queues a source replacement apart from a plain install of the same source", async () => {
+    const jobs = createPluginInstallJobs({ notifyChanged: () => {} });
+    const first = createDeferredPromise<InstalledPlugin>();
+    const plain = jobs.start({
+      target: sourceTarget("npm:a"),
+      displayName: "a",
+      run: () => first.promise,
+    });
+    const replace = jobs.start({
+      target: sourceTarget("npm:a", true),
+      displayName: "a",
+      run: async () => PLUGIN,
+    });
+
+    expect(replace.id).not.toBe(plain.id);
+    first.resolve(PLUGIN);
+    await expect(jobs.settled(replace.id)).resolves.toMatchObject({
+      state: "succeeded",
+    });
   });
 
   it("drops a cancelled queued install without starting it", async () => {

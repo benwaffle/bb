@@ -292,21 +292,30 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     });
   }
 
-  function pathSourceMoveFrom(
+  function sourceMoveFrom(
     existing: InstalledPluginRow | undefined,
     identity: InstallRegistrationIdentity,
   ): InstalledPluginRow | undefined {
     if (
       existing === undefined ||
       existing.provenance !== "direct" ||
-      existing.sourceKind !== "path" ||
       identity.provenance.kind !== "direct" ||
-      identity.sourceIntent.kind !== "path" ||
-      existing.sourcePath === identity.sourceIntent.canonicalPath
+      rowMatchesInstallSource(
+        existing,
+        identity.provenance,
+        identity.sourceIntent,
+      )
     ) {
       return undefined;
     }
-    return existing;
+    if (identity.replaceSource) return existing;
+    if (
+      existing.sourceKind === "path" &&
+      identity.sourceIntent.kind === "path"
+    ) {
+      return existing;
+    }
+    return undefined;
   }
 
   function moveStartFailure(pluginId: string): string | null {
@@ -335,17 +344,31 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
     identity: InstallRegistrationIdentity,
     pluginId: string,
   ): void {
-    if (existing === undefined) return;
+    if (existing === undefined) {
+      if (identity.replaceSource) {
+        throw new Error(
+          `install refused: --replace-source moves an installed plugin to a new source, but no plugin "${pluginId}" is installed; the new source declares "${pluginId}"`,
+        );
+      }
+      return;
+    }
+    if (sourceMoveFrom(existing, identity) !== undefined) return;
     if (
       !rowMatchesInstallSource(
         existing,
         identity.provenance,
         identity.sourceIntent,
-      ) &&
-      pathSourceMoveFrom(existing, identity) === undefined
+      )
     ) {
+      const movable =
+        existing.provenance === "direct" &&
+        identity.provenance.kind === "direct";
       throw new Error(
-        `plugin id "${pluginId}" is already installed from ${existing.source}; remove it first`,
+        identity.replaceSource
+          ? `install refused: --replace-source moves only plugins you installed directly from a path, git, or npm source; "${pluginId}" is installed from ${existing.source}`
+          : movable
+            ? `plugin id "${pluginId}" is already installed from ${existing.source}; add --replace-source to move it to the new source and keep its settings, secrets, schedules, and stored data, or remove it first`
+            : `plugin id "${pluginId}" is already installed from ${existing.source}; remove it first`,
       );
     }
     if (
@@ -402,7 +425,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       const existing = getInstalledPlugin(deps.db, manifest.id);
       isFreshInstall = existing === undefined;
       assertInstallRegistrationAvailable(existing, args, manifest.id);
-      const movedFrom = pathSourceMoveFrom(existing, args);
+      const movedFrom = sourceMoveFrom(existing, args);
       await disposeOne(manifest.id);
       try {
         await args.beforePersist?.();
@@ -479,6 +502,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
   async function installPathSource(
     path: string,
     selection: PluginSourceSelection,
+    replaceSource: boolean,
   ): Promise<InstalledPlugin> {
     const checkoutDir = resolve(path);
     const subdirectory = await resolveSelectedSubdirectory({
@@ -500,6 +524,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       source: `path:${rootDir}`,
       provenance: { kind: "direct" },
       sourceIntent: { kind: "path", canonicalPath: rootDir },
+      replaceSource,
       exactResolution: { kind: "path" },
       refuseEngineMismatch: false,
       validated: false,
@@ -570,7 +595,11 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
       await rm(preservedPath, { recursive: true, force: true });
       await rename(stagingPath, preservedPath);
       try {
-        await installPathSource(preservedPath, ROOT_PLUGIN_SOURCE_SELECTION);
+        await installPathSource(
+          preservedPath,
+          ROOT_PLUGIN_SOURCE_SELECTION,
+          false,
+        );
         logger.info(
           `plugin ${plugin.id} was installed from ${plugin.sourcePath}, which bb is deleting; it now runs from a copy at ${preservedPath}`,
         );
@@ -762,6 +791,7 @@ export function createPluginRegistration(context: PluginRegistrationContext) {
         undefined,
       ),
       sourceIntent: { kind: "builtin", name: parsed.name },
+      replaceSource: false,
       exactResolution: { kind: "builtin" },
       refuseEngineMismatch: false,
       validated: false,

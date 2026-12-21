@@ -127,6 +127,7 @@ export interface PluginInstallArgs {
   source: string;
   subdirectory?: string;
   plugin?: string;
+  replaceSource?: boolean;
 }
 
 export interface PluginCatalogInstallArgs {
@@ -502,10 +503,11 @@ export function createPluginsArea(args: CreateSdkAreaArgs): PluginsArea {
       );
     }
     const selection = pluginSourceSelection(input);
-    const body =
-      selection === undefined
-        ? { source: input.source }
-        : { source: input.source, selection };
+    const body = {
+      source: input.source,
+      ...(selection === undefined ? {} : { selection }),
+      ...(input.replaceSource === true ? { replaceSource: true } : {}),
+    };
     pluginInstallRequestSchema.parse(body);
     return body;
   }

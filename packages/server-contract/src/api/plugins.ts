@@ -428,6 +428,7 @@ export const pluginInstallRequestSchema = z
     selection: pluginSourceSelectionSchema.default(
       ROOT_PLUGIN_SOURCE_SELECTION,
     ),
+    replaceSource: z.boolean().default(false),
   })
   .strict();
 
@@ -462,6 +463,7 @@ export const pluginInstallJobTargetSchema = z.discriminatedUnion("kind", [
       kind: z.literal("source"),
       source: z.string().min(1),
       selection: pluginSourceSelectionSchema,
+      replaceSource: z.boolean().default(false),
     })
     .strict(),
 ]);

@@ -1329,6 +1329,10 @@ export function registerPluginCommands(
       "--tag-prefix <prefix>",
       "Resolve a git: semver range over <prefix>vX.Y.Z tags (monorepo tagging)",
     )
+    .option(
+      "--replace-source",
+      "Move an installed plugin with the same id to this path:, git:, or npm: source in place, keeping its settings, secrets, schedules, and stored data; the old source stays installed if the new one fails to install or start",
+    )
     .option("--yes", "Skip the confirmation prompt")
     .option(
       "--no-wait",
@@ -1344,6 +1348,7 @@ export function registerPluginCommands(
             subdirectory?: string;
             plugin?: string;
             tagPrefix?: string;
+            replaceSource?: boolean;
             wait: boolean;
           },
         ) => {
@@ -1360,6 +1365,11 @@ export function registerPluginCommands(
           if (intent.kind === "catalog" && opts.tagPrefix !== undefined) {
             throw new Error(
               `"${source}" is a catalog entry; --tag-prefix applies to git: sources only.`,
+            );
+          }
+          if (intent.kind === "catalog" && opts.replaceSource === true) {
+            throw new Error(
+              `"${source}" is a catalog entry; --replace-source applies to path:, git:, and npm: sources only.`,
             );
           }
           if (
@@ -1403,6 +1413,9 @@ export function registerPluginCommands(
           if (opts.plugin !== undefined) {
             summary = `${summary} (collection plugin ${opts.plugin})`;
           }
+          if (opts.replaceSource === true) {
+            summary = `${summary}\nThis replaces the source of the installed plugin with the same id; its settings, secrets, schedules, and stored data are kept.`;
+          }
           if (!opts.json) {
             console.log(summary);
             console.log(
@@ -1428,6 +1441,9 @@ export function registerPluginCommands(
                     ...(opts.plugin === undefined
                       ? {}
                       : { plugin: opts.plugin }),
+                    ...(opts.replaceSource === true
+                      ? { replaceSource: true }
+                      : {}),
                   },
                 }
               : {
@@ -2459,7 +2475,7 @@ export function registerPluginCommands(
     .command("remove <id>")
     .alias("uninstall")
     .description(
-      "Remove an installed plugin and delete its settings, secrets, stored files, and schedules (git:/npm: managed files are deleted; local path sources stay on disk). To move a local plugin to another directory, install the new path instead",
+      "Remove an installed plugin and delete its settings, secrets, stored files, and schedules (git:/npm: managed files are deleted; local path sources stay on disk). To move a plugin to another directory or source and keep its data, run `bb plugin install <new source> --replace-source` instead",
     )
     .option("--json", "Output JSON")
     .addOption(new Option("--yes").hideHelp())

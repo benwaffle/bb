@@ -319,6 +319,10 @@ export interface PluginService {
     source: string,
     selection: PluginSourceSelection,
   ): Promise<InstalledPlugin>;
+  replaceSource(
+    source: string,
+    selection: PluginSourceSelection,
+  ): Promise<InstalledPlugin>;
   installOfficialPlugin(name: string): Promise<InstalledPlugin>;
   installCatalogPlugin(args: {
     marketplace: string;
@@ -1583,6 +1587,41 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
     ]);
   }
 
+  function installSource(
+    source: string,
+    selection: PluginSourceSelection,
+    replaceSource: boolean,
+  ): Promise<InstalledPlugin> {
+    return withPluginOperationLock(REGISTRATION_MUTATION_KEY, async () => {
+      const parsed = parsePluginSource(source);
+      const context: InstallContext = {
+        provenance: { kind: "direct" },
+        replaceSource,
+      };
+      if (parsed.kind === "git") {
+        return installGitSource(parsed, source, selection, context);
+      }
+      if (parsed.kind === "path") {
+        return installPathSource(parsed.path, selection, replaceSource);
+      }
+      if (selection.kind !== "root") {
+        throw new Error(
+          `install refused: ${selection.kind === "entry" ? "--plugin" : "--subdirectory"} applies to git: and path: sources only`,
+        );
+      }
+      if (parsed.kind === "builtin") {
+        if (replaceSource) {
+          throw new Error(
+            "install refused: --replace-source applies to path:, git:, and npm: sources; a bundled plugin's id cannot be installed from another source",
+          );
+        }
+        return installBuiltinSource(parsed);
+      }
+      refuseBuiltinShadow(derivePluginId(parsed.name));
+      return installNpmSource(parsed, source, context);
+    });
+  }
+
   return {
     isBuiltin: isBuiltinPluginId,
 
@@ -1928,25 +1967,10 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       );
     },
 
-    async install(source, selection) {
-      return withPluginOperationLock(REGISTRATION_MUTATION_KEY, async () => {
-        const parsed = parsePluginSource(source);
-        if (parsed.kind === "git") {
-          return installGitSource(parsed, source, selection);
-        }
-        if (parsed.kind === "path") {
-          return installPathSource(parsed.path, selection);
-        }
-        if (selection.kind !== "root") {
-          throw new Error(
-            `install refused: ${selection.kind === "entry" ? "--plugin" : "--subdirectory"} applies to git: and path: sources only`,
-          );
-        }
-        if (parsed.kind === "builtin") return installBuiltinSource(parsed);
-        refuseBuiltinShadow(derivePluginId(parsed.name));
-        return installNpmSource(parsed, source);
-      });
-    },
+    install: (source, selection) => installSource(source, selection, false),
+
+    replaceSource: (source, selection) =>
+      installSource(source, selection, true),
 
     async installOfficialPlugin(name) {
       return withPluginOperationLock(REGISTRATION_MUTATION_KEY, async () => {
@@ -1967,6 +1991,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
             marketplace: entry.marketplace,
             entryId: entry.entryId,
           },
+          replaceSource: false,
           expectedPluginId: entry.pluginId,
           ...(entry.npmRegistry === undefined
             ? {}
@@ -2009,7 +2034,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
 
     installPath: (path) =>
       withPluginOperationLock(REGISTRATION_MUTATION_KEY, () =>
-        installPathSource(path, ROOT_PLUGIN_SOURCE_SELECTION),
+        installPathSource(path, ROOT_PLUGIN_SOURCE_SELECTION, false),
       ),
 
     preservePathPluginsInside: (directory) =>

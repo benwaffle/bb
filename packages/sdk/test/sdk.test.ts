@@ -2195,6 +2195,9 @@ describe("@bb/sdk", () => {
         subdirectory: "plugins/notes",
       })
       .catch(() => undefined);
+    await sdk.plugins
+      .install({ source: "path:/work/notes", replaceSource: true })
+      .catch(() => undefined);
 
     expect(queue.requests.map((request) => request.bodyText)).toEqual([
       JSON.stringify({
@@ -2205,6 +2208,7 @@ describe("@bb/sdk", () => {
         source: "path:/work/repo",
         selection: { kind: "subdirectory", path: "plugins/notes" },
       }),
+      JSON.stringify({ source: "path:/work/notes", replaceSource: true }),
     ]);
     await expect(
       sdk.plugins.install({
