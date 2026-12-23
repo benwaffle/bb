@@ -9,13 +9,14 @@ describe("toProviderCommandsState", () => {
     const state = toProviderCommandsState(
       [
         "model",
-        "doctor",
+        "terminal-setup",
         "__remote-workflow",
         "bb-global-skills:bb-cli",
         "bb-global-skills-1a2b3c4d:secrets",
         "frontend-design:frontend-design",
         "simplify",
         "init",
+        "doctor",
       ].map((name) => ({ name, description: "", argumentHint: "" })),
     );
 
@@ -23,6 +24,7 @@ describe("toProviderCommandsState", () => {
       "frontend-design:frontend-design",
       "simplify",
       "init",
+      "doctor",
     ]);
   });
 

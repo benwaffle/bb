@@ -20,7 +20,6 @@ const HIDDEN_COMMANDS: ReadonlySet<string> = new Set([
   "color",
   "compact",
   "config",
-  "doctor",
   "effort",
   "exit",
   "export",

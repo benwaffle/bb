@@ -68,7 +68,7 @@ with `bb plugin config provider-claude-code set <key> <value>`.
   selected, it uses an empty catalog folder on the selected machine so global
   commands appear before an environment exists. Each thread refreshes them when a
   turn starts. Commands for settings bb manages (such as
-  `/model`, `/config`, `/fast`), terminal-only commands (such as `/doctor`),
+  `/model`, `/config`, `/fast`), terminal-only commands (such as `/terminal-setup`),
   and bb's own skills are left out.
 - MCP servers' elicitation requests show as a `provider-claude-code/mcp-elicitation`
   card naming the server: a form, a URL to open, or (for schemas bb cannot
